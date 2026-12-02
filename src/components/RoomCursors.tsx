@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BoardSpot, ClientMessage } from "@/core/protocol";
 import type { RoomView } from "@/core/room";
-import { BoardCursors, locateBoard, type PresenceStore } from "@/ui/presence";
+import { BoardCursors, CARDS_PANE, locateBoard, type PresenceStore } from "@/ui/presence";
 import { throttle } from "@/ui/ghosts";
 
 /**
@@ -63,11 +63,22 @@ export default function RoomCursors({ presence, send, view }: {
       sendRef.current({ type: "cursor", spot });
       bump.current({ sentInc: 1 });
     });
-    const update = () => { if (last && document.visibilityState === "visible") post(locateBoard(last.x, last.y)); };
+    // Mouse-over on the card pane: from then on only "in the cards" is sent, never a position.
+    let inCards = false;
+    const update = () => { if (last && document.visibilityState === "visible") post(locateBoard(last.x, last.y, inCards)); };
+    const onOver = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const now = e.target instanceof Element && !!e.target.closest(CARDS_PANE);
+      if (now === inCards) return;
+      inCards = now;
+      last ??= { x: e.clientX, y: e.clientY };
+      update();
+    };
     const onMove = (e: PointerEvent) => { if (e.pointerType !== "touch") { last = { x: e.clientX, y: e.clientY }; update(); } };
     const gone = () => { last = null; post(null); };
     const onOut = (e: MouseEvent) => { if (!e.relatedTarget) gone(); };
     const onVisibility = () => { if (document.visibilityState !== "visible") gone(); };
+    document.addEventListener("pointerover", onOver, true);
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("mouseout", onOut);
     document.addEventListener("visibilitychange", onVisibility);
@@ -75,6 +86,7 @@ export default function RoomCursors({ presence, send, view }: {
     window.addEventListener("scroll", update, { passive: true, capture: true });
     window.addEventListener("blur", gone);
     return () => {
+      document.removeEventListener("pointerover", onOver, true);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("mouseout", onOut);
       document.removeEventListener("visibilitychange", onVisibility);

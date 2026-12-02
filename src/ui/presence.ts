@@ -17,15 +17,21 @@ export class PresenceStore {
   }
 }
 
+/** The card pane (and anything else marked private): others only learn that someone is in it. */
+export const CARDS_PANE = '[data-cursor-private="cards"]';
+
 /**
  * Where the mouse is in the room UI: its spot in the window (0..1 of width and height), shown to the
  * others at the same spot of *their* window (vw/vh). Over the card pane only "in the cards" — never
  * where. Inside a dialog: nothing (the import stream shows its own cursors).
  */
-export function locateBoard(clientX: number, clientY: number): BoardSpot | null {
+export function locateBoard(clientX: number, clientY: number, inCards = false): BoardSpot | null {
+  // `inCards`: the pointer entered the card pane (a mouse-over listener) — decided by the element
+  // the pointer is over, not by coordinates, so it holds at any screen size and layout.
+  if (inCards) return { x: 0, y: 0, cards: true };
   const el = document.elementFromPoint(clientX, clientY);
   if (!el || el.closest(".modal-backdrop")) return null;
-  if (el.closest('[data-cursor-private="cards"]')) return { x: 0, y: 0, cards: true };
+  if (el.closest(CARDS_PANE)) return { x: 0, y: 0, cards: true };
   return { x: clientX / Math.max(1, window.innerWidth), y: clientY / Math.max(1, window.innerHeight) };
 }
 

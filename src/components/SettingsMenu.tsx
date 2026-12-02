@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { type ScaleId, SCALE_IDS, SCALES } from "@/core/deck";
 import type { AgreementRule } from "@/core/stats";
 import BackgroundToggle from "./BackgroundToggle";
+import CursorsToggle from "./CursorsToggle";
 
 const RULES: { value: AgreementRule; label: string; hint: string }[] = [
   { value: "unanimous", label: "Unanimous", hint: "Everyone plays the same card" },
@@ -64,7 +65,8 @@ export default function SettingsMenu({ rule, isHost, onRule, scale, canModerate,
           {!isHost && <p className="muted small">Only the host can change the rule.</p>}
           <h4>Appearance</h4>
           <BackgroundToggle />
-          <p className="muted small">Saved in this browser only.</p>
+          <CursorsToggle />
+          <p className="muted small">Saved in this browser only. Cursors: yours are shared only while this is on, and never where you are over the cards.</p>
         </div>
       )}
     </div>

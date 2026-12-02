@@ -19,9 +19,7 @@ import type { StreamStore } from "@/ui/streamStore";
 import type { Spot } from "@/ui/ghosts";
 import type { PresenceStore } from "@/ui/presence";
 import RoomCursors from "./RoomCursors";
-
-/** Everyone's mouse cursors in the room: off (nothing is sent or shown). Flip to bring them back. */
-const SHOW_ROOM_CURSORS = false;
+import { CURSORS_EVENT, cursorsEnabled } from "@/ui/preferences";
 import SettingsMenu from "./SettingsMenu";
 import { SCALES } from "@/core/deck";
 import ParticipantsPanel from "./ParticipantsPanel";
@@ -65,6 +63,14 @@ export default function Board({ view, status, error, dismissError, send, shareUr
   const toastSeq = useRef(0);
   const [fireworks, setFireworks] = useState<number | null>(null);
   const fireworksSeq = useRef(0);
+  // Everyone's cursors: a setting of this browser (off = nothing is sent or shown).
+  const [showCursors, setShowCursors] = useState(false);
+  useEffect(() => {
+    setShowCursors(cursorsEnabled());
+    const onChange = (e: Event) => setShowCursors((e as CustomEvent<boolean>).detail);
+    window.addEventListener(CURSORS_EVENT, onChange);
+    return () => window.removeEventListener(CURSORS_EVENT, onChange);
+  }, []);
   const isHost = view.hostId === view.you;
   const me = view.participants.find((p) => p.id === view.you);
   // Host or PM: runs the session (tickets, import, reveal, rounds). The rule stays with the host.
@@ -194,7 +200,7 @@ export default function Board({ view, status, error, dismissError, send, shareUr
       )}
       {/* Someone else streaming their import list (hidden while you browse Jira yourself). */}
       {!importing && <StreamViewer store={streams} onPointer={sendMyPointer} />}
-      {SHOW_ROOM_CURSORS && <RoomCursors presence={presence} send={send} view={view} />}
+      {showCursors && <RoomCursors presence={presence} send={send} view={view} />}
     </div>
   );
 }
