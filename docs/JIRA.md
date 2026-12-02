@@ -69,6 +69,7 @@ See [`.env.example`](../.env.example). Never commit a real `.env`.
 | discover points field | `GET /rest/api/2/field` |
 | fetch issue by key | `GET /rest/api/2/issue/{key}` |
 | write estimate | `PUT /rest/api/2/issue/{key}` — body must set exactly **one numeric field** |
+| find the editable estimate field of an issue | `GET /rest/api/2/issue/{key}/editmeta` — only used when the first field "cannot be set" (e.g. an Initiative whose screen has a different estimate field); needs the current helper, restart it after updating |
 | write comment | `POST /rest/api/2/issue/{key}/comment` — body must be a plain `{ "body": "…" }` |
 
 * Adds the credentials itself (any `Authorization` sent by the browser is ignored), drops cookies, and sends

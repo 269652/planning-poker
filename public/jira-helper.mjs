@@ -29,6 +29,7 @@ const ROUTES = [
   ["GET", `/rest/api/2/myself`],
   ["GET", `/rest/api/2/field`],
   ["GET", `/rest/api/2/issue/${KEY}`],
+  ["GET", `/rest/api/2/issue/${KEY}/editmeta`],
   ["GET", `/rest/agile/1.0/board`],
   ["GET", `/rest/agile/1.0/board/${ID}`],
   ["GET", `/rest/agile/1.0/board/${ID}/(?:sprint|backlog|issue)`],

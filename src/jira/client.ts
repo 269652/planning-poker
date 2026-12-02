@@ -35,6 +35,8 @@ export class JiraError extends Error {
 
 const KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 const POINT_FIELD_NAMES = ["story point estimate", "story points"];
+/** Names of estimate-like number fields in other Jira set-ups (incl. German ones). */
+const ESTIMATE_LIKE = /point|estimate|punkte|schätz|aufwand|effort|größe|size/i;
 const PAGE = 100;
 const BOARD_SEARCH_LIMIT = 20;
 const SEARCH_LIMIT = 50;
@@ -218,34 +220,53 @@ export class JiraClient implements JiraGateway {
   }
 
   /**
-   * Sets the estimate. Some issue types (Initiative, Epic…) have a different estimate field on
-   * their screen, or none: when Jira says the field "cannot be set", the other estimate fields of
-   * this Jira ("Story point estimate", "Story Points") are tried before giving up.
+   * Sets the estimate. Which field holds it can differ per issue type (an Initiative's screen may
+   * lack the field a Story has) and per Jira ("Story point estimate", "Story Points", "Estimate"…).
+   * So when Jira says the field "cannot be set", ask it which fields THIS issue lets us edit
+   * (editmeta) and try the numeric estimate-like ones; without editmeta, fall back to the other
+   * estimate fields by name.
    */
   private async putPoints(key: string, points: number): Promise<void> {
     const first = await this.pointsField();
-    let candidates = [first];
-    let lastError: unknown;
-    for (let i = 0; i < candidates.length; i++) {
-      const field = candidates[i];
+    const tried = new Set<string>();
+    const put = async (field: string): Promise<JiraError | null> => {
+      tried.add(field);
       try {
         await this.request("PUT", `/rest/api/2/issue/${key}`, { fields: { [field]: points } });
-        return;
+        return null;
       } catch (e) {
-        if (!(e instanceof JiraError) || e.status !== 400 || !/cannot be set|not on the appropriate screen/i.test(e.message)) throw e;
-        lastError = e;
-        if (i === 0) {
-          // Other fields that hold an estimate (a read-only lookup; if it fails, give up with the original error).
-          try {
-            const fields: { id: string; name: string }[] = await this.request("GET", "/rest/api/2/field");
-            const others = fields.filter((f) => f.id !== first && POINT_FIELD_NAMES.includes(f.name.toLowerCase())).map((f) => f.id);
-            candidates = [first, ...others];
-          } catch { break; }
-        }
+        if (e instanceof JiraError && e.status === 400 && /cannot be set|not on the appropriate screen/i.test(e.message)) return e;
+        throw e;
       }
+    };
+    const failure = await put(first);
+    if (!failure) return;
+
+    let editable: { id: string; name: string }[] = [];
+    let numeric: string[] = [];
+    try {
+      const meta: Json = await this.request("GET", `/rest/api/2/issue/${key}/editmeta`);
+      const all = Object.entries((meta?.fields ?? {}) as Record<string, Json>)
+        .filter(([, f]) => f?.schema?.type === "number")
+        .map(([id, f]) => ({ id, name: String(f.name ?? id) }));
+      numeric = all.map((f) => `${f.name} (${f.id})`);
+      const rank = (n: string) => (POINT_FIELD_NAMES.includes(n.toLowerCase()) ? 0 : ESTIMATE_LIKE.test(n) ? 1 : 2);
+      editable = all.filter((f) => rank(f.name) < 2).sort((a, b) => rank(a.name) - rank(b.name));
+    } catch {
+      // No editmeta (e.g. an older helper): the other estimate fields of this Jira, by name.
+      try {
+        const fields: { id: string; name: string }[] = await this.request("GET", "/rest/api/2/field");
+        editable = fields.filter((f) => POINT_FIELD_NAMES.includes(f.name.toLowerCase()));
+      } catch { /* give up below */ }
+    }
+    for (const f of editable) {
+      if (tried.has(f.id)) continue;
+      if (!(await put(f.id))) return;
     }
     throw new JiraError(
-      `${key} has no estimate field Jira lets us set (this issue type probably has no story points on its screen), so nothing was written. ${(lastError as Error).message}`,
+      `${key} has no estimate field that Jira lets us set, so nothing was written` +
+      (numeric.length ? ` (number fields editable on this issue: ${numeric.join(", ")})` : " (no editable number field on this issue — wrong issue type screen?)") +
+      `. ${failure.message}`,
       400,
     );
   }
