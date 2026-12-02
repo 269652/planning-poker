@@ -162,9 +162,8 @@ export default function VotePanel({ ticket, me, scale: roomScale, send }: {
           type="button" className="sheet-handle" aria-label={stashed ? "Show your cards" : "Hide your cards"} aria-expanded={!stashed}
           onClick={() => setStashed((s) => !s)}
         />
-      <div className="ticket-head">
-        <h3>Your card <span className="pane-presence" data-cursor-slot="cards" /></h3>
-        <span className="card-tools">
+      <h3 className="vote-title">Your card <span className="pane-presence" data-cursor-slot="cards" /></h3>
+      <div className="card-tools">
           {!away && handBtn}
           {!popout && (
             <button
@@ -183,7 +182,6 @@ export default function VotePanel({ ticket, me, scale: roomScale, send }: {
               {popout ? "⤵ Bring back" : "⧉ Pop out"}
             </button>
           )}
-        </span>
       </div>
       <p className="muted small">
         {popout ? "Your cards are in their own window." : hidden ? "Cards hidden — nothing here shows your choice." : hint}
