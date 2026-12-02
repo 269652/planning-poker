@@ -19,7 +19,7 @@ const ORIGIN = "https://me.github.io";
  * A Jira whose issue types have different estimate fields on their screens (as in real Jira):
  * the field the app discovers first (customfield_10022) is on NO screen here.
  */
-async function startJira(screens: Record<string, { id: string; name: string }[]>) {
+async function startJira(screens: Record<string, { id: string; name: string }[]>, opts: { editmeta?: boolean; estimateBoard?: number } = {}) {
   const stored: Record<string, Record<string, unknown>> = {};
   const comments: string[] = [];
   const typeOf = (key: string) => (key.startsWith("INI") ? "Initiative" : "Story");
@@ -28,6 +28,14 @@ async function startJira(screens: Record<string, { id: string; name: string }[]>
     for await (const c of req) body += c;
     const url = new URL(req.url!, "http://x");
     const send = (code: number, o?: unknown) => { res.writeHead(code, { "content-type": "application/json" }); res.end(o === undefined ? "" : JSON.stringify(o)); };
+    const agile = url.pathname.match(/^\/jira\/rest\/agile\/1\.0\/issue\/([A-Z]+-\d+)\/estimation$/);
+    if (agile && req.method === "PUT") {
+      // Jira Software's board estimation: sets the board's field whatever the edit screen says.
+      if (Number(url.searchParams.get("boardId")) !== opts.estimateBoard) return send(400, { errorMessages: ["Board has no field-based estimation / issue not on board"] });
+      (stored[agile[1]] ??= {}).customfield_10022 = Number(JSON.parse(body).value);
+      return send(200, { fieldId: "customfield_10022", value: Number(JSON.parse(body).value) });
+    }
+    if (url.pathname === "/jira/rest/agile/1.0/board") return send(200, { values: [{ id: 1, name: "kanban" }, { id: 2, name: "scrum" }] });
     const m = url.pathname.match(/^\/jira\/rest\/api\/2\/issue\/([A-Z]+-\d+)(\/editmeta|\/comment)?$/);
     if (url.pathname === "/jira/rest/api/2/myself") return send(200, { displayName: "Tester" });
     if (url.pathname === "/jira/rest/api/2/field") {
@@ -36,6 +44,14 @@ async function startJira(screens: Record<string, { id: string; name: string }[]>
     if (!m) return send(404, { errorMessages: ["no route " + url.pathname] });
     const [, key, sub] = m;
     const screen = screens[typeOf(key)] ?? [];
+    if (!sub && req.method === "GET") {
+      // The issue as Jira returns it: its own fields, with display names on request.
+      return send(200, {
+        key, fields: { summary: "s", ...Object.fromEntries(screen.map((f) => [f.id, null])) },
+        names: { summary: "Summary", ...Object.fromEntries(screen.map((f) => [f.id, f.name])) },
+      });
+    }
+    if (sub === "/editmeta" && req.method === "GET" && opts.editmeta === false) return send(404, { errorMessages: ["no editmeta"] });
     if (sub === "/editmeta" && req.method === "GET") {
       return send(200, { fields: Object.fromEntries([
         ["summary", { name: "Summary", schema: { type: "string" } }],
@@ -88,6 +104,34 @@ describe("Jira write-back through the real helper (fake Jira with per-issue-type
       const { gateway, stored } = await startJira({ Story: [], Initiative: [{ id: "customfield_10300", name: "Aufwand (Punkte)" }] });
       await gateway.writeEstimate("INI-584", 13, "agreed");
       expect(stored["INI-584"]).toEqual({ customfield_10300: 13 });
+    } finally { restore(); }
+  });
+
+  it("still finds the field from the issue itself when editmeta is unavailable", async () => {
+    origFetch();
+    try {
+      const { gateway, stored } = await startJira({ Initiative: [{ id: "customfield_10300", name: "Estimate" }] }, { editmeta: false });
+      await gateway.writeEstimate("INI-570", 8, "agreed");
+      expect(stored["INI-570"]).toEqual({ customfield_10300: 8 });
+    } finally { restore(); }
+  });
+
+  it("uses the board's estimation API when the field is on no edit screen (the real BMG case)", async () => {
+    origFetch();
+    try {
+      const { gateway, stored, comments } = await startJira({ Story: [] }, { estimateBoard: 2 });
+      await gateway.writeEstimate("BMG-570", 8, "agreed", 2);
+      expect(stored["BMG-570"]).toEqual({ customfield_10022: 8 });
+      expect(comments).toEqual(["agreed"]);
+    } finally { restore(); }
+  });
+
+  it("if the room's board cannot estimate, the project's other boards are tried", async () => {
+    origFetch();
+    try {
+      const { gateway, stored } = await startJira({ Story: [] }, { estimateBoard: 2 });
+      await gateway.writeEstimate("BMG-570", 13, undefined, 1);
+      expect(stored["BMG-570"]).toEqual({ customfield_10022: 13 });
     } finally { restore(); }
   });
 

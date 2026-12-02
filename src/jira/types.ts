@@ -30,6 +30,10 @@ export interface JiraGateway {
   listSprints(boardId: number): Promise<JiraSprint[]>;
   listIssues(boardId: number, opts?: ListIssuesOptions): Promise<JiraIssue[]>;
   getIssues(keys: string[]): Promise<JiraIssue[]>;
-  /** Writes the story points field and optionally adds a comment (documenting the rounds). */
-  writeEstimate(key: string, points: number, comment?: string): Promise<void>;
+  /**
+   * Writes the story points field and optionally adds a comment (documenting the rounds). `boardId`
+   * (the room's Jira board) lets it use the board's estimation API when the field is not on the
+   * issue's edit screen.
+   */
+  writeEstimate(key: string, points: number, comment?: string, boardId?: number): Promise<void>;
 }

@@ -207,9 +207,9 @@ export class JiraClient implements JiraGateway {
     return out;
   }
 
-  async writeEstimate(key: string, points: number, comment?: string): Promise<void> {
+  async writeEstimate(key: string, points: number, comment?: string, boardId?: number): Promise<void> {
     this.assertKey(key);
-    await this.putPoints(key, points);
+    await this.putPoints(key, points, boardId);
     if (comment) {
       try {
         await this.request("POST", `/rest/api/2/issue/${key}/comment`, { body: comment });
@@ -226,7 +226,7 @@ export class JiraClient implements JiraGateway {
    * (editmeta) and try the numeric estimate-like ones; without editmeta, fall back to the other
    * estimate fields by name.
    */
-  private async putPoints(key: string, points: number): Promise<void> {
+  private async putPoints(key: string, points: number, boardId?: number): Promise<void> {
     const first = await this.pointsField();
     const tried = new Set<string>();
     const put = async (field: string): Promise<JiraError | null> => {
@@ -242,33 +242,68 @@ export class JiraClient implements JiraGateway {
     const failure = await put(first);
     if (!failure) return;
 
-    let editable: { id: string; name: string }[] = [];
-    let numeric: string[] = [];
+    // 0. The board's estimation API: sets the board's estimate field (Story Points) whatever the
+    //    issue's edit screen says — many projects keep the field off the edit screen on purpose.
+    const notes: string[] = [];
+    if (boardId !== undefined && Number.isInteger(boardId) && boardId > 0) {
+      const estimate = async (id: number) => {
+        await this.request("PUT", `/rest/agile/1.0/issue/${key}/estimation?boardId=${id}`, { value: String(points) });
+      };
+      try {
+        await estimate(boardId);
+        return;
+      } catch (e) {
+        notes.push(`board ${boardId} estimation failed (${(e as Error).message.slice(0, 160)})`);
+      }
+      // The room's board may not estimate by field (or not contain the issue): the project's other
+      // boards are tried too — a refused attempt changes nothing.
+      try {
+        const project = key.split("-")[0];
+        const page: Json = await this.request("GET", `/rest/agile/1.0/board?projectKeyOrId=${encodeURIComponent(project)}&maxResults=${PAGE}`);
+        for (const b of (page.values ?? []) as Json[]) {
+          if (b.id === boardId || !Number.isInteger(b.id)) continue;
+          try { await estimate(b.id); return; } catch { /* next board */ }
+        }
+      } catch (e) {
+        notes.push(`other boards unavailable (${(e as Error).message.slice(0, 100)})`);
+      }
+    }
+    const rank = (n: string) => (POINT_FIELD_NAMES.includes(n.toLowerCase()) ? 0 : ESTIMATE_LIKE.test(n) ? 1 : 2);
+    const candidates: { id: string; name: string }[] = [];
+    const add = (id: string, name: string) => { if (!tried.has(id) && !candidates.some((c) => c.id === id) && rank(name) < 2) candidates.push({ id, name }); };
+
+    // 1. What Jira lets us edit on this very issue (needs the current helper).
     try {
       const meta: Json = await this.request("GET", `/rest/api/2/issue/${key}/editmeta`);
-      const all = Object.entries((meta?.fields ?? {}) as Record<string, Json>)
-        .filter(([, f]) => f?.schema?.type === "number")
-        .map(([id, f]) => ({ id, name: String(f.name ?? id) }));
-      numeric = all.map((f) => `${f.name} (${f.id})`);
-      const rank = (n: string) => (POINT_FIELD_NAMES.includes(n.toLowerCase()) ? 0 : ESTIMATE_LIKE.test(n) ? 1 : 2);
-      editable = all.filter((f) => rank(f.name) < 2).sort((a, b) => rank(a.name) - rank(b.name));
-    } catch {
-      // No editmeta (e.g. an older helper): the other estimate fields of this Jira, by name.
-      try {
-        const fields: { id: string; name: string }[] = await this.request("GET", "/rest/api/2/field");
-        editable = fields.filter((f) => POINT_FIELD_NAMES.includes(f.name.toLowerCase()));
-      } catch { /* give up below */ }
+      const numbers = Object.entries((meta?.fields ?? {}) as Record<string, Json>)
+        .filter(([, f]) => f?.schema?.type === "number").map(([id, f]) => ({ id, name: String(f.name ?? id) }));
+      for (const f of numbers) add(f.id, f.name);
+      notes.push(numbers.length ? `editable number fields: ${numbers.map((f) => `${f.name} (${f.id})`).join(", ")}` : "no editable number field on this issue");
+    } catch (e) {
+      notes.push(`editmeta unavailable (${(e as Error).message.slice(0, 120)} — restart the Jira helper from the current jira-helper.mjs)`);
     }
-    for (const f of editable) {
-      if (tried.has(f.id)) continue;
+    // 2. The estimate-like fields the issue itself carries (works with any helper).
+    try {
+      const issue: Json = await this.request("GET", `/rest/api/2/issue/${key}?expand=names&fields=*all`);
+      const names = (issue?.names ?? {}) as Record<string, string>;
+      const own = Object.keys(issue?.fields ?? {}).filter((id) => id.startsWith("customfield_") && names[id]);
+      for (const id of own) add(id, names[id]);
+      const hits = own.filter((id) => rank(names[id]) < 2).map((id) => `${names[id]} (${id})`);
+      notes.push(hits.length ? `estimate-like fields on the issue: ${hits.join(", ")}` : "no estimate-like field on the issue");
+    } catch (e) {
+      notes.push(`issue fields unavailable (${(e as Error).message.slice(0, 120)})`);
+    }
+    // 3. The other estimate fields of this Jira, by name.
+    try {
+      const fields: { id: string; name: string }[] = await this.request("GET", "/rest/api/2/field");
+      for (const f of fields) if (POINT_FIELD_NAMES.includes(f.name.toLowerCase())) add(f.id, f.name);
+    } catch { /* nothing more to try */ }
+
+    candidates.sort((a, b) => rank(a.name) - rank(b.name));
+    for (const f of candidates) {
       if (!(await put(f.id))) return;
     }
-    throw new JiraError(
-      `${key} has no estimate field that Jira lets us set, so nothing was written` +
-      (numeric.length ? ` (number fields editable on this issue: ${numeric.join(", ")})` : " (no editable number field on this issue — wrong issue type screen?)") +
-      `. ${failure.message}`,
-      400,
-    );
+    throw new JiraError(`${key} has no estimate field that Jira lets us set, so nothing was written (${notes.join("; ")}). ${failure.message}`, 400);
   }
 
   private toIssue(i: Json, field: string): JiraIssue {

@@ -30,6 +30,8 @@ const ROUTES = [
   ["GET", `/rest/api/2/field`],
   ["GET", `/rest/api/2/issue/${KEY}`],
   ["GET", `/rest/api/2/issue/${KEY}/editmeta`],
+  ["GET", `/rest/agile/1.0/issue/${KEY}/estimation`],
+  ["PUT", `/rest/agile/1.0/issue/${KEY}/estimation`],
   ["GET", `/rest/agile/1.0/board`],
   ["GET", `/rest/agile/1.0/board/${ID}`],
   ["GET", `/rest/agile/1.0/board/${ID}/(?:sprint|backlog|issue)`],
@@ -171,11 +173,15 @@ export function createJiraHelper({ jira, origins, fetchImpl = fetch }) {
   return server;
 }
 
-/** PUT may only set one numeric field (the story points); POST may only add a text comment. */
+/** PUT may only set one numeric field (the story points) or the board estimate; POST may only add a text comment. */
 function validBody(method, text) {
   let b;
   try { b = JSON.parse(text); } catch { return false; }
   if (!b || typeof b !== "object" || Array.isArray(b)) return false;
+  if (method === "PUT" && "value" in b) {
+    // The board estimation API: { value: "5" } — one number, as text.
+    return Object.keys(b).length === 1 && typeof b.value === "string" && /^\d{1,6}(\.\d{1,3})?$/.test(b.value);
+  }
   if (method === "PUT") {
     const keys = Object.keys(b);
     const f = b.fields;

@@ -332,7 +332,7 @@ export class HostEngine {
       if (!this.jira) throw new Error("Jira is not configured — open Jira settings on the start page");
       room.setWriteback(ticketId, { status: "pending" });
       this.broadcast();
-      await this.jira.writeEstimate(ticket.key, estimate, formatEstimateComment(ticket, room.name));
+      await this.jira.writeEstimate(ticket.key, estimate, formatEstimateComment(ticket, room.name), room.board?.id);
       settle({ status: "synced" });
     } catch (e) {
       settle({ status: "failed", error: (e as Error).message });
