@@ -1,26 +1,29 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { DECK } from "@/core/deck";
+import { type ScaleId, deckOf } from "@/core/deck";
 import type { ClientMessage } from "@/core/protocol";
 import type { ParticipantView, TicketView } from "@/core/room";
 import { pulseFrom } from "@/scenes/bus";
 import { cardPattern } from "@/ui/cardPattern";
-import { cardLabel } from "@/ui/format";
+import { cardLabel, formatEstimate } from "@/ui/format";
 
 /** The card deck (right sidebar), your card's back for this round, and raising your hand. */
-export default function VotePanel({ ticket, me, send }: {
-  ticket: TicketView | null; me: ParticipantView | null; send: (m: ClientMessage) => void;
+export default function VotePanel({ ticket, me, scale: roomScale, send }: {
+  ticket: TicketView | null; me: ParticipantView | null; scale: ScaleId; send: (m: ClientMessage) => void;
 }) {
   const isObserver = me?.role === "observer";
   const round = ticket?.rounds[ticket.rounds.length - 1];
+  // The running round keeps the deck it started with, even if the scale was changed since.
+  const scale = round && ticket?.status !== "estimated" ? round.scale : roomScale;
+  const deck = deckOf(scale);
   const revealed = round?.status === "revealed";
   const closed = !ticket || ticket.status === "estimated";
   const myPattern = me && round?.patterns?.[me.id] ? cardPattern(round.patterns[me.id]) : null;
   const hint = !ticket ? "Waiting for a ticket"
-    : ticket.status === "estimated" ? `Estimated: ${ticket.estimate}`
+    : ticket.status === "estimated" ? `Estimated: ${formatEstimate(ticket.estimate, ticket.scale)}`
     : isObserver ? "You are observing"
     : revealed ? "Votes are revealed"
-    : round?.myVote != null ? `Your vote: ${cardLabel(round.myVote)} — you can still change it`
+    : round?.myVote != null ? `Your vote: ${cardLabel(round.myVote, scale)} — you can still change it`
     : "Pick your card";
 
   // Phones: the deck is a bottom sheet you can stash with a swipe down (and bring back with a swipe
@@ -100,16 +103,16 @@ export default function VotePanel({ ticket, me, send }: {
       <p className="muted small">{hint}</p>
       </div>
       <div className="deck sidebar-deck">
-        {DECK.map((c, i) => (
+        {deck.map((c, i) => (
           <button
             key={String(c)}
             className={`card ${round?.myVote === c ? "selected" : ""}`}
             disabled={closed || isObserver || revealed}
-            onClick={(e) => { pulseFrom(e.currentTarget, 1, i / DECK.length); send({ type: "vote", card: c }); }}
+            onClick={(e) => { pulseFrom(e.currentTarget, 1, i / deck.length); send({ type: "vote", card: c }); }}
             aria-pressed={round?.myVote === c}
-            aria-label={c === "coffee" ? "coffee break" : `card ${c}`}
+            aria-label={c === "coffee" ? "coffee break" : `card ${cardLabel(c, scale)}`}
           >
-            {cardLabel(c)}
+            {cardLabel(c, scale)}
           </button>
         ))}
       </div>

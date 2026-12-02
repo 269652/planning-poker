@@ -1,5 +1,5 @@
 import type { RoomView } from "@/core/room";
-import type { Tone } from "./format";
+import { type Tone, formatEstimate } from "./format";
 
 export interface Toast { id: string; tone: Tone; message: string }
 
@@ -15,7 +15,7 @@ export function writebackToasts(prev: RoomView | null, next: RoomView): Toast[] 
     if (!before || before.writeback.status === t.writeback.status) continue;
     const label = t.key ?? t.title;
     if (t.writeback.status === "synced") {
-      out.push({ id: `${t.id}:synced`, tone: "good", message: `${label}: ${t.estimate} points written to Jira` });
+      out.push({ id: `${t.id}:synced`, tone: "good", message: `${label}: ${formatEstimate(t.estimate, t.scale)} written to Jira` });
     } else if (t.writeback.status === "failed") {
       out.push({ id: `${t.id}:failed`, tone: "bad", message: `${label}: Jira write-back failed — ${t.writeback.error ?? "unknown error"}` });
     }

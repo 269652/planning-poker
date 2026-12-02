@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { type ScaleId, SCALE_IDS, SCALES } from "@/core/deck";
 import { Room } from "@/core/room";
 import { newRoomId, parseRoomCode } from "@/core/roomId";
 import { gatewayForHelper, probeHelper, type HelperStatus } from "@/jira/helper";
@@ -34,6 +35,7 @@ export default function Home() {
   const [nameTouched, setNameTouched] = useState(false);
   const [board, setBoard] = useState<JiraBoard | null>(null);
   const [rule, setRule] = useState<"unanimous" | "adjacent">("unanimous");
+  const [scale, setScale] = useState<ScaleId>("fibonacci");
   const [code, setCode] = useState("");
   const [sessions, setSessions] = useState<SessionEntry[] | null>(null);
   const [helper, setHelper] = useState<HelperStatus>({ state: "checking" });
@@ -81,7 +83,7 @@ export default function Home() {
   function create(demo: boolean) {
     const store = LocalStore.browser();
     const id = newRoomId();
-    const room = Room.create({ id, name: name.trim() || "Demo session", rule, board: demo ? { id: 2, name: "Demo Kanban Board", type: "kanban" } : board });
+    const room = Room.create({ id, name: name.trim() || "Demo session", rule, scale, board: demo ? { id: 2, name: "Demo Kanban Board", type: "kanban" } : board });
     const me = room.join({ name: you.trim() || "Host" });
     store.setName(you.trim() || "Host");
     store.setToken(id, me.token);
@@ -185,6 +187,11 @@ export default function Home() {
               <select value={rule} onChange={(e) => setRule(e.target.value as typeof rule)}>
                 <option value="unanimous">Unanimous — everyone on the same card</option>
                 <option value="adjacent">Adjacent — within one card step (higher wins)</option>
+              </select>
+            </label>
+            <label>Estimation scale
+              <select value={scale} onChange={(e) => setScale(e.target.value as ScaleId)}>
+                {SCALE_IDS.map((id) => <option key={id} value={id}>{SCALES[id].label}</option>)}
               </select>
             </label>
             <button className="primary" disabled={blockers.length > 0} title={blockers.join(" ") || undefined}>Create room</button>

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import type { ClientMessage } from "@/core/protocol";
 import type { RoomView, TicketView } from "@/core/room";
 import { type Block, type Inline, parseMarkdown } from "@/ui/markdown";
-import { cardLabel } from "@/ui/format";
+import { formatEstimate } from "@/ui/format";
 
 /** What ticket mentions need to know: the room's tickets, a Jira link base, and whether you may import. */
 export interface MentionContext {
@@ -62,7 +62,7 @@ function inline(n: Inline, ctx: MentionContext): ReactNode {
 
 function sessionState(t: TicketView, currentId: string | null): string {
   if (t.id === currentId) return "Now estimating";
-  if (t.status === "estimated") return `Estimated: ${cardLabel(t.estimate)} SP`;
+  if (t.status === "estimated") return `Estimated: ${formatEstimate(t.estimate, t.scale)}`;
   return t.currentEstimate !== null ? `Up next · was ${t.currentEstimate} SP` : "Up next";
 }
 

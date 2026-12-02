@@ -14,7 +14,8 @@ describe("deck", () => {
     expect(isCard(8)).toBe(true);
     expect(isCard("?")).toBe(true);
     expect(isCard("coffee")).toBe(true);
-    expect(isCard(4)).toBe(false);
+    expect(isCard(4)).toBe(true); // a card of another scale (hours, T-shirt L)
+    expect(isCard(7)).toBe(false);
     expect(isCard("8")).toBe(false);
     expect(isCard(null)).toBe(false);
     expect(isCard(101)).toBe(false);

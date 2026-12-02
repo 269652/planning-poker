@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { type ScaleId, SCALE_IDS, SCALES } from "@/core/deck";
 import type { AgreementRule } from "@/core/stats";
 import BackgroundToggle from "./BackgroundToggle";
 
@@ -8,9 +9,13 @@ const RULES: { value: AgreementRule; label: string; hint: string }[] = [
   { value: "adjacent", label: "Adjacent", hint: "Cards within one step count as agreement" },
 ];
 
-/** A gear button with a popover: the animated background (this browser) and the agreement rule (host). */
-export default function SettingsMenu({ rule, isHost, onRule }: {
+/**
+ * A gear button with a popover: the animated background (this browser), the estimation scale
+ * (host or PM; applies from the next round) and the agreement rule (host).
+ */
+export default function SettingsMenu({ rule, isHost, onRule, scale, canModerate, onScale }: {
   rule: AgreementRule; isHost: boolean; onRule: (rule: AgreementRule) => void;
+  scale: ScaleId; canModerate: boolean; onScale: (scale: ScaleId) => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -37,6 +42,16 @@ export default function SettingsMenu({ rule, isHost, onRule }: {
       </button>
       {open && (
         <div className="popover settings-pop" role="dialog" aria-label="Settings">
+          <h4>Estimation scale</h4>
+          <select
+            aria-label="Estimation scale" value={scale} disabled={!canModerate}
+            onChange={(e) => onScale(e.target.value as ScaleId)}
+          >
+            {SCALE_IDS.map((id) => <option key={id} value={id}>{SCALES[id].label}</option>)}
+          </select>
+          <p className="muted small">
+            {canModerate ? "Applies from the next round; a round already being voted on keeps its cards." : "Only the host or a PM can change the scale."}
+          </p>
           <h4>Agreement rule</h4>
           <div className="rule-options" role="radiogroup" aria-label="Agreement rule">
             {RULES.map((r) => (

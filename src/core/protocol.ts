@@ -1,4 +1,4 @@
-import { type Card, type NumericCard, isCard, isNumericCard } from "./deck";
+import { type Card, type NumericCard, type ScaleId, isCard, isScaleId } from "./deck";
 import { CHAT_MAX_LENGTH, type RoomView, type Role } from "./room";
 import type { AgreementRule } from "./stats";
 
@@ -15,7 +15,7 @@ const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 export const CLIENT_MESSAGE_TYPES = [
   "join", "vote", "reveal", "nextRound", "nextTicket", "finalize", "reopen", "selectTicket", "removeTicket",
-  "addTicket", "importJira", "retryWriteback", "setRule", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "ping",
+  "addTicket", "importJira", "retryWriteback", "setRule", "setScale", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "ping",
 ] as const;
 export const SERVER_MESSAGE_TYPES = ["welcome", "state", "error", "pong", "nudged", "image", "jiraResult", "stream", "cursor"] as const;
 
@@ -103,6 +103,8 @@ export type ClientMessage =
   | { type: "importJira"; issueKeys: string[] }
   | { type: "retryWriteback"; ticketId: string }
   | { type: "setRule"; rule: AgreementRule }
+  /** Host or PM: the estimation scale for the next round. */
+  | { type: "setScale"; scale: ScaleId }
   | { type: "raiseHand"; raised: boolean }
   | { type: "nudge"; participantId?: string }
   | { type: "chat"; text: string; image?: string }
@@ -208,7 +210,7 @@ export function parseClientMessage(raw: string): ClientMessage {
     case "reveal": case "nextRound": case "nextTicket": case "ping": case "leave":
       return { type: m.type };
     case "finalize":
-      if (m.value !== undefined && !isNumericCard(m.value)) throw new ProtocolError("Final estimate must be a numeric card");
+      if (m.value !== undefined && (typeof m.value !== "number" || !isCard(m.value))) throw new ProtocolError("Final estimate must be a numeric card");
       return { type: "finalize", value: m.value as NumericCard | undefined };
     case "reopen": case "selectTicket": case "removeTicket": case "retryWriteback":
       return { type: m.type, ticketId: str(m, "ticketId", 100) };
@@ -227,6 +229,9 @@ export function parseClientMessage(raw: string): ClientMessage {
     case "setRule":
       if (m.rule !== "unanimous" && m.rule !== "adjacent") throw new ProtocolError("Invalid rule");
       return { type: "setRule", rule: m.rule };
+    case "setScale":
+      if (!isScaleId(m.scale)) throw new ProtocolError("Invalid scale");
+      return { type: "setScale", scale: m.scale };
     case "nudge": {
       if (m.participantId !== undefined && (typeof m.participantId !== "string" || !m.participantId || m.participantId.length > 100)) {
         throw new ProtocolError("participantId must be a participant id");

@@ -237,6 +237,42 @@ describe("Room: ticket and round lifecycle", () => {
     expect(room.view(host).tickets[0].rounds[0].stats!.agreed).toBe(false);
   });
 
+  it("host and PM change the scale for the next round; others may not", () => {
+    room.setModerator(host, bob, true);
+    expect(room.view(host).scale).toBe("fibonacci");
+    room.setScale(bob, "hours");
+    expect(room.view(host).scale).toBe("hours");
+    expect(codeOf(() => room.setScale(cara, "tshirt"))).toBe("FORBIDDEN");
+    expect(codeOf(() => room.setScale(host, "furlongs" as never))).toBe("INVALID");
+  });
+
+  it("a running round keeps its scale; the next round uses the new one", () => {
+    addAndSelect();
+    room.vote(bob, 5);
+    room.setScale(host, "hours");
+    expect(room.view(host).tickets[0].rounds[0].scale).toBe("fibonacci");
+    expect(codeOf(() => room.vote(cara, 0.5))).toBe("INVALID");
+    room.vote(cara, 5); room.reveal(host);
+    room.nextRound(host);
+    const rounds = room.view(host).tickets[0].rounds;
+    expect(rounds.map((r) => r.scale)).toEqual(["fibonacci", "hours"]);
+    expect(codeOf(() => room.vote(bob, 13))).toBe("INVALID"); // not an hours card
+    room.vote(bob, 8); room.vote(cara, 8); room.reveal(host);
+    expect(room.finalize(host)).toMatchObject({ estimate: 8, scale: "hours" });
+    expect(room.view(host).tickets[0].rounds[1].stats?.maxSteps).toBe(10);
+  });
+
+  it("a round nobody voted in yet switches scale right away", () => {
+    addAndSelect();
+    room.setScale(host, "tshirt");
+    expect(room.view(host).tickets[0].rounds[0].scale).toBe("tshirt");
+    room.vote(bob, 3); room.vote(cara, 4); room.reveal(host);
+    room.setRule(host, "adjacent");
+    expect(room.view(host).tickets[0].rounds[0].stats).toMatchObject({ min: 3, max: 4, spreadSteps: 1 });
+    expect(codeOf(() => room.finalize(host, 100))).toBe("INVALID");
+    expect(room.finalize(host, 6)).toMatchObject({ estimate: 6, scale: "tshirt", resolution: "override" });
+  });
+
   it("reopen starts a fresh round on an estimated ticket and keeps history", () => {
     const t = addAndSelect();
     room.vote(bob, 8); room.vote(cara, 8); room.reveal(host); room.finalize(host);

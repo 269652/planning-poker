@@ -1,7 +1,8 @@
 import { NUMERIC_CARDS } from "./deck";
 import type { VoteStats } from "./stats";
 
-const MAX_SPREAD = NUMERIC_CARDS.length - 1;
+/** Stats saved before scales existed carry no `maxSteps`: they are Fibonacci. */
+const DEFAULT_MAX_SPREAD = NUMERIC_CARDS.length - 1;
 const EPS = 1e-9;
 
 /**
@@ -13,7 +14,7 @@ const EPS = 1e-9;
  */
 export function convergenceScore(s: VoteStats): number {
   if (s.numericCount === 0 || s.spreadSteps === null) return 0;
-  return s.modeShare * (1 - s.spreadSteps / MAX_SPREAD);
+  return s.modeShare * (1 - s.spreadSteps / (s.maxSteps ?? DEFAULT_MAX_SPREAD));
 }
 
 export type Trend = "none" | "first" | "converging" | "diverging" | "stalled" | "agreed";

@@ -166,7 +166,7 @@ describe("scene event bus", () => {
 });
 
 const round = (over: Partial<RoundView>): RoundView => ({
-  number: 1, status: "voting", voted: [], votes: null, myVote: null, stats: null, rule: null, startedAt: 0, revealedAt: null, patterns: {}, ...over,
+  number: 1, status: "voting", voted: [], votes: null, myVote: null, scale: "fibonacci", stats: null, rule: null, startedAt: 0, revealedAt: null, patterns: {}, ...over,
 });
 const ticket = (over: Partial<TicketView>): TicketView => ({
   id: "t1", title: "T", source: "jira", key: "K-1", currentEstimate: null, status: "open", estimate: null, resolution: null,
@@ -175,7 +175,7 @@ const ticket = (over: Partial<TicketView>): TicketView => ({
 const person = (id: string, over: Partial<RoomView["participants"][number]> = {}) =>
   ({ id, name: id.toUpperCase(), role: "voter" as const, connected: true, isHost: id === "a", isModerator: false, hasVoted: false, handRaised: false, ...over });
 const view = (over: Partial<RoomView>): RoomView => ({
-  id: "R", name: "R", board: null, rule: "unanimous", you: "a", hostId: "a", currentTicketId: "t1",
+  id: "R", name: "R", board: null, rule: "unanimous", scale: "fibonacci", you: "a", hostId: "a", currentTicketId: "t1",
   participants: [person("a")], tickets: [ticket({})], chat: [], ...over,
 });
 const stats = (agreed: boolean, spreadSteps: number) => ({ agreed, spreadSteps } as unknown as RoundView["stats"]);

@@ -5,6 +5,12 @@ This document is the specification of the estimation rules. The implementation l
 
 ## Deck
 
+Cards belong to an **estimation scale**, chosen at room creation and changeable by the host or a PM for the next round
+(settings menu): `fibonacci` (below), `hours` (0.5 1 2 4 6 8 12 16 24 32 40), `days` = person days / PT (0.5 1 2 3 5 8 13 20)
+and `tshirt` (XS S M L XL XXL, stored as 1…6). Every round remembers its scale, and so does a finalized estimate. Spread
+and agreement are counted in card steps of that scale; `?` and coffee exist on every scale. For T-shirt sizes the numeric
+median and mean are not shown.
+
 | Card | Meaning |
 | --- | --- |
 | `0 1 2 3 5 8 13 21 34 55 89` | Fibonacci story points |

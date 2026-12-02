@@ -21,7 +21,7 @@ describe("parseClientMessage", () => {
   it("validates cards on vote", () => {
     expect(p({ type: "vote", card: 13 })).toEqual({ type: "vote", card: 13 });
     expect(p({ type: "vote", card: "coffee" })).toEqual({ type: "vote", card: "coffee" });
-    expect(() => p({ type: "vote", card: 4 })).toThrow(ProtocolError);
+    expect(() => p({ type: "vote", card: 7 })).toThrow(ProtocolError);
     expect(() => p({ type: "vote" })).toThrow(ProtocolError);
   });
 
@@ -61,6 +61,12 @@ describe("parseClientMessage", () => {
     expect(() => p({ type: "raiseHand", raised: "yes" })).toThrow(ProtocolError);
   });
 
+  it("validates setScale", () => {
+    expect(p({ type: "setScale", scale: "hours" })).toEqual({ type: "setScale", scale: "hours" });
+    expect(() => p({ type: "setScale", scale: "furlongs" })).toThrow(ProtocolError);
+    expect(() => p({ type: "setScale" })).toThrow(ProtocolError);
+  });
+
   it("validates setRule", () => {
     expect(p({ type: "setRule", rule: "adjacent" })).toEqual({ type: "setRule", rule: "adjacent" });
     expect(() => p({ type: "setRule", rule: "majority" })).toThrow(ProtocolError);
@@ -78,7 +84,7 @@ describe("message type registry", () => {
       join: { roomId: "R", name: "n" }, vote: { card: 1 }, reveal: {}, nextRound: {}, nextTicket: {}, finalize: {},
       reopen: { ticketId: "t" }, selectTicket: { ticketId: "t" }, removeTicket: { ticketId: "t" },
       addTicket: { title: "t" }, importJira: { issueKeys: ["A-1"] }, retryWriteback: { ticketId: "t" },
-      setRule: { rule: "adjacent" }, raiseHand: { raised: true }, nudge: {}, chat: { text: "hi" }, react: { messageId: "m", emoji: "👍" }, leave: {}, ping: {},
+      setRule: { rule: "adjacent" }, setScale: { scale: "tshirt" }, raiseHand: { raised: true }, nudge: {}, chat: { text: "hi" }, react: { messageId: "m", emoji: "👍" }, leave: {}, ping: {},
       setModerator: { participantId: "p", moderator: true }, jira: { reqId: "r1", op: "searchBoards", args: ["BMG"] },
       stream: { kind: "end" }, cursor: { spot: null },
     };

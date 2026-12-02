@@ -1,6 +1,6 @@
 // Web Crypto: available in browsers (where rooms run now) and in Node ≥ 19.
 const randomUUID = (): string => globalThis.crypto.randomUUID();
-import { type Card, type NumericCard, isCard, isNumericCard } from "./deck";
+import { type Card, type NumericCard, type ScaleId, DEFAULT_SCALE, isNumericCard, isScaleId, scaleOf } from "./deck";
 import { type AgreementRule, type VoteStats, analyzeVotes } from "./stats";
 import { type Convergence, analyzeConvergence } from "./convergence";
 
@@ -58,6 +58,8 @@ export interface Round {
   number: number;
   status: "voting" | "revealed";
   votes: Record<string, Card>;
+  /** The estimation scale this round is played on (absent in rounds saved before scales: Fibonacci). */
+  scale?: ScaleId;
   /**
    * Participant id → random pattern id for the back of their card this round (created on their
    * first vote). Reveals neither the card nor who picked the same card.
@@ -84,6 +86,8 @@ export interface Ticket {
   currentEstimate: number | null;
   status: TicketStatus;
   estimate: NumericCard | null;
+  /** The scale the estimate is in (absent before scales existed: Fibonacci). */
+  scale?: ScaleId;
   resolution: Resolution | null;
   estimatedAt?: number;
   rounds: Round[];
@@ -115,6 +119,8 @@ export interface RoomState {
   /** Optional: rooms saved before boards existed have no such field. */
   board?: RoomBoard | null;
   rule: AgreementRule;
+  /** The scale for the next round that starts. Optional: older rooms have none (Fibonacci). */
+  scale?: ScaleId;
   createdAt: number;
   hostId: string | null;
   currentTicketId: string | null;
@@ -158,6 +164,8 @@ export interface RoundView {
   /** Participant id -> card. Only present once revealed. */
   votes: Record<string, Card> | null;
   myVote: Card | null;
+  /** The scale this round is played on. */
+  scale: ScaleId;
   /** Participant id → pattern id of their card (equal cards ⇒ equal ids; the card stays hidden). */
   patterns: Record<string, string>;
   stats: VoteStats | null;
@@ -176,6 +184,8 @@ export interface RoomView {
   name: string;
   board: RoomBoard | null;
   rule: AgreementRule;
+  /** The scale the next round will use (the running round keeps its own: see RoundView.scale). */
+  scale: ScaleId;
   you: string;
   hostId: string | null;
   currentTicketId: string | null;
@@ -207,6 +217,7 @@ export interface RoomOptions {
   name: string;
   board?: RoomBoard | null;
   rule?: AgreementRule;
+  scale?: ScaleId;
   now?: () => number;
   newId?: () => string;
 }
@@ -224,7 +235,7 @@ export class Room {
     if (!name) throw new RoomError("INVALID", "Room name must not be empty");
     return new Room(
       {
-        id: opts.id, name, board: opts.board ? { ...opts.board } : null, rule: opts.rule ?? "unanimous", createdAt: now(),
+        id: opts.id, name, board: opts.board ? { ...opts.board } : null, rule: opts.rule ?? "unanimous", scale: isScaleId(opts.scale) ? opts.scale : DEFAULT_SCALE, createdAt: now(),
         hostId: null, currentTicketId: null, participants: [], tickets: [],
       },
       now,
@@ -327,6 +338,22 @@ export class Room {
     this.state.rule = rule;
   }
 
+  get scale(): ScaleId { return this.state.scale ?? DEFAULT_SCALE; }
+
+  /**
+   * Host or PM: the scale for the *next* round. A round already being voted on keeps its scale
+   * (its votes would not fit another deck) — except one nobody has voted in yet, which switches
+   * right away, so the first round of a session isn't stuck with the default.
+   */
+  setScale(actor: string, scale: ScaleId): void {
+    this.requireModerator(actor);
+    if (!isScaleId(scale)) throw new RoomError("INVALID", "Unknown estimation scale");
+    this.state.scale = scale;
+    const t = this.state.tickets.find((x) => x.id === this.state.currentTicketId);
+    const round = t && this.lastRound(t);
+    if (round && round.status === "voting" && Object.keys(round.votes).length === 0) round.scale = scale;
+  }
+
   // ---- tickets
 
   addTicket(actor: string, input: NewTicket): Ticket {
@@ -383,6 +410,7 @@ export class Room {
     const t = this.ticket(ticketId);
     t.status = "open";
     t.estimate = null;
+    t.scale = undefined;
     t.resolution = null;
     t.estimatedAt = undefined;
     t.writeback = { status: "none" };
@@ -398,9 +426,9 @@ export class Room {
 
   vote(actor: string, card: Card): void {
     const p = this.participant(actor);
-    if (!isCard(card)) throw new RoomError("INVALID", "Not a card in the deck");
-    if (p.role !== "voter") throw new RoomError("FORBIDDEN", "Observers cannot vote");
     const round = this.currentRound();
+    if (card !== "?" && card !== "coffee" && !isNumericCard(card, round.scale)) throw new RoomError("INVALID", "Not a card in the deck");
+    if (p.role !== "voter") throw new RoomError("FORBIDDEN", "Observers cannot vote");
     if (round.status !== "voting") throw new RoomError("BAD_PHASE", "Votes are revealed; start the next round first");
     round.votes[actor] = card;
     // Each voter gets their own random back for the round (kept when they change their card), so
@@ -482,7 +510,7 @@ export class Room {
     round.status = "revealed";
     round.revealedAt = this.now();
     round.rule = this.state.rule;
-    round.stats = analyzeVotes(cards, this.state.rule);
+    round.stats = analyzeVotes(cards, this.state.rule, round.scale);
   }
 
   nextRound(actor: string): void {
@@ -507,12 +535,13 @@ export class Room {
       estimate = round.stats.agreedEstimate;
       resolution = "agreement";
     } else {
-      if (!isNumericCard(value)) throw new RoomError("INVALID", "The final estimate must be a numeric card");
+      if (!isNumericCard(value, round.scale)) throw new RoomError("INVALID", "The final estimate must be a numeric card of the round's scale");
       estimate = value;
       resolution = round.stats.agreed && round.stats.agreedEstimate === value ? "agreement" : "override";
     }
     t.status = "estimated";
     t.estimate = estimate;
+    t.scale = scaleOf(round.scale).id;
     t.resolution = resolution;
     t.estimatedAt = this.now();
     return structuredClone(t);
@@ -525,7 +554,7 @@ export class Room {
     const current = s.tickets.find((t) => t.id === s.currentTicketId);
     const currentRound = current ? this.lastRound(current) : undefined;
     return {
-      id: s.id, name: s.name, board: s.board ?? null, rule: s.rule, you: forId, hostId: s.hostId, currentTicketId: s.currentTicketId,
+      id: s.id, name: s.name, board: s.board ?? null, rule: s.rule, scale: this.scale, you: forId, hostId: s.hostId, currentTicketId: s.currentTicketId,
       participants: s.participants.map((p) => ({
         id: p.id, name: p.name, role: p.role, connected: p.connected, isHost: p.id === s.hostId, isModerator: !!p.moderator,
         hasVoted: !!currentRound && p.id in currentRound.votes, handRaised: !!p.handRaised,
@@ -569,6 +598,7 @@ export class Room {
           number: r.number, status: r.status, voted: Object.keys(r.votes),
           votes: revealed ? { ...r.votes } : null,
           myVote: r.votes[forId] ?? null,
+          scale: scaleOf(r.scale).id,
           patterns,
           stats: revealed ? r.stats ?? null : null,
           rule: r.rule ?? null, startedAt: r.startedAt, revealedAt: r.revealedAt ?? null,
@@ -620,7 +650,7 @@ export class Room {
   }
 
   private startRound(t: Ticket): void {
-    t.rounds.push({ number: t.rounds.length + 1, status: "voting", votes: {}, patternIds: {}, startedAt: this.now() });
+    t.rounds.push({ number: t.rounds.length + 1, status: "voting", votes: {}, scale: this.scale, patternIds: {}, startedAt: this.now() });
     this.lowerHands();
   }
 

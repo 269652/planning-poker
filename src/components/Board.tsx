@@ -19,7 +19,11 @@ import type { StreamStore } from "@/ui/streamStore";
 import type { Spot } from "@/ui/ghosts";
 import type { PresenceStore } from "@/ui/presence";
 import RoomCursors from "./RoomCursors";
+
+/** Everyone's mouse cursors in the room: off (nothing is sent or shown). Flip to bring them back. */
+const SHOW_ROOM_CURSORS = false;
 import SettingsMenu from "./SettingsMenu";
+import { SCALES } from "@/core/deck";
 import ParticipantsPanel from "./ParticipantsPanel";
 import SideTabs from "./SideTabs";
 import RoundPanel from "./RoundPanel";
@@ -114,7 +118,7 @@ export default function Board({ view, status, error, dismissError, send, shareUr
         <h1 title={view.name}>{view.name}</h1>
         <span className="topbar-meta muted small">
           {view.board && <><span className="nowrap">Board <b>{view.board.name}</b></span> · </>}
-          <span className="nowrap">Rule: {view.rule === "unanimous" ? "unanimous" : "adjacent (±1 card)"}</span> · <span className="nowrap">you are {isHost ? "the host" : me?.isModerator ? `the PM${me.role === "observer" ? " (observing)" : ""}` : me?.role === "observer" ? "observing" : "a voter"}</span>
+          <span className="nowrap">Rule: {view.rule === "unanimous" ? "unanimous" : "adjacent (±1 card)"}</span> · <span className="nowrap">Scale: {SCALES[view.scale].label}</span> · <span className="nowrap">you are{isHost ? "the host" : me?.isModerator ? `the PM${me.role === "observer" ? " (observing)" : ""}` : me?.role === "observer" ? "observing" : "a voter"}</span>
         </span>
         <div className="topbar-right">
           {hosting
@@ -129,7 +133,10 @@ export default function Board({ view, status, error, dismissError, send, shareUr
           >
             {copied ? "Copied!" : <>Invite<span className="invite-code"> · {view.id}</span></>}
           </button>
-          <SettingsMenu rule={view.rule} isHost={isHost} onRule={(rule) => send({ type: "setRule", rule })} />
+          <SettingsMenu
+            rule={view.rule} isHost={isHost} onRule={(rule) => send({ type: "setRule", rule })}
+            scale={view.scale} canModerate={canModerate} onScale={(scale) => send({ type: "setScale", scale })}
+          />
         </div>
       </header>
 
@@ -156,7 +163,7 @@ export default function Board({ view, status, error, dismissError, send, shareUr
           <RoundPanel view={view} ticket={queue.current} next={queue.next} remaining={queue.upNext.length} isHost={canModerate} send={send} />
         </main>
         <aside className="col-right">
-          <VotePanel ticket={queue.current} me={me ?? null} send={send} />
+          <VotePanel ticket={queue.current} me={me ?? null} scale={view.scale} send={send} />
           <ParticipantsPanel
             view={view}
             voting={!!queue.current && queue.current.status === "open" && queue.current.rounds.at(-1)?.status === "voting"}
@@ -187,7 +194,7 @@ export default function Board({ view, status, error, dismissError, send, shareUr
       )}
       {/* Someone else streaming their import list (hidden while you browse Jira yourself). */}
       {!importing && <StreamViewer store={streams} onPointer={sendMyPointer} />}
-      <RoomCursors presence={presence} send={send} view={view} />
+      {SHOW_ROOM_CURSORS && <RoomCursors presence={presence} send={send} view={view} />}
     </div>
   );
 }

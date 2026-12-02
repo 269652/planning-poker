@@ -32,7 +32,7 @@ function TicketItem({ t, isHost, current, position, send }: {
             {t.issueType && <span className="muted small">{t.issueType}</span>}
           </span>
           <span className={`est ${t.status === "estimated" ? "done" : ""}`}>
-            {t.status === "estimated" ? cardLabel(t.estimate) : t.currentEstimate !== null ? `was ${t.currentEstimate}` : ""}
+            {t.status === "estimated" ? cardLabel(t.estimate, t.scale) : t.currentEstimate !== null ? `was ${t.currentEstimate}` : ""}
           </span>
         </span>
         <span className="ticket-title">{t.title}</span>

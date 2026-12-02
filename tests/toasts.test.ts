@@ -8,13 +8,13 @@ const ticket = (over: Partial<TicketView>): TicketView => ({
   convergence: { trend: "none", score: null, history: [] } as unknown as TicketView["convergence"], ...over,
 });
 const view = (tickets: TicketView[]): RoomView => ({
-  id: "R", name: "R", rule: "unanimous", you: "p", hostId: "p", currentTicketId: null, board: null, participants: [], tickets, chat: [],
+  id: "R", name: "R", rule: "unanimous", scale: "fibonacci", you: "p", hostId: "p", currentTicketId: null, board: null, participants: [], tickets, chat: [],
 });
 
 describe("writebackToasts", () => {
   it("announces a successful write-back with the key and points", () => {
     const out = writebackToasts(view([ticket({})]), view([ticket({ writeback: { status: "synced" } })]));
-    expect(out).toEqual([{ id: "t1:synced", tone: "good", message: "BMG-1: 5 points written to Jira" }]);
+    expect(out).toEqual([{ id: "t1:synced", tone: "good", message: "BMG-1: 5 SP written to Jira" }]);
   });
 
   it("announces a failed write-back with the error", () => {

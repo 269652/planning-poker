@@ -1,10 +1,20 @@
-import type { Card } from "@/core/deck";
+import { type Card, type ScaleId, scaleOf } from "@/core/deck";
 import type { Trend } from "@/core/convergence";
 import type { Writeback } from "@/core/room";
 
-export function cardLabel(card: Card | null | undefined): string {
+/** A card's face on a scale: "☕", a T-shirt size, or the number itself. */
+export function cardLabel(card: Card | null | undefined, scale?: ScaleId): string {
   if (card === null || card === undefined) return "–";
-  return card === "coffee" ? "☕" : String(card);
+  if (card === "coffee") return "☕";
+  return scaleOf(scale).names?.[card as number] ?? String(card);
+}
+
+/** A final estimate with its unit: "5 SP", "8 h", "3 PT", "M". */
+export function formatEstimate(value: number | null | undefined, scale?: ScaleId): string {
+  if (value === null || value === undefined) return "–";
+  const s = scaleOf(scale);
+  const face = cardLabel(value, s.id);
+  return s.unit ? `${face} ${s.unit}` : face;
 }
 
 export type Tone = "good" | "bad" | "neutral";

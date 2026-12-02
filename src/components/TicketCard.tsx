@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TicketView } from "@/core/room";
-import { trendLabel } from "@/ui/format";
+import { formatEstimate, trendLabel } from "@/ui/format";
 import { parseInline, parseJiraMarkup, type Block } from "@/ui/jiraMarkup";
 
 function InlineText({ text }: { text: string }) {
@@ -85,7 +85,7 @@ export default function TicketCard({ ticket, roundNumber }: { ticket: TicketView
       <h2 className="issue-title">{ticket.title}</h2>
       <div className="issue-facts small">
         <span>Story points in Jira: <b>{ticket.currentEstimate ?? "none"}</b></span>
-        {ticket.status === "estimated" && <span>Estimated here: <b className="good">{ticket.estimate}</b></span>}
+        {ticket.status === "estimated" && <span>Estimated here: <b className="good">{formatEstimate(ticket.estimate, ticket.scale)}</b></span>}
       </div>
       {blocks.length > 0 ? (
         <>

@@ -9,6 +9,7 @@ with an anonymous summary of the rounds.
 * **Only the host needs Jira**: a small local **Jira helper** on the host's computer holds the credentials (from a `.env` file)
   and lets the page talk to Jira. Guests need nothing but the link.
 * Deck: `0 1 2 3 5 8 13 21 34 55 89 100` plus `?` and `☕` (coffee).
+* Estimation scales: Fibonacci (default), hours, person days (PT) and T-shirt sizes. The host or a PM can switch the scale from the settings menu; it applies from the next round.
 * A ticket can run **multiple rounds** until the team agrees. Every round, its statistics and the convergence trend
   are recorded and visualised.
 * Votes are **secret until the host reveals** – hidden votes never leave the host's browser, not just hidden in the UI.

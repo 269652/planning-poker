@@ -51,7 +51,7 @@ Messages are JSON objects with a `type`. The first message must be `join`.
 | `type` | Fields | Who | Effect |
 | --- | --- | --- | --- |
 | `join` | `roomId`, `name` (≤40), `role?` (`voter`\|`observer`), `token?` | anyone | Joins; with a known `token` resumes the same participant. The first joiner (the host's own tab) is the host. |
-| `vote` | `card` (`0…100`, `"?"`, `"coffee"`) | voter | Sets/changes own vote while round is `voting`. |
+| `vote` | `card` (a number of the round's scale, `"?"`, `"coffee"`) | voter | Sets/changes own vote while round is `voting`. |
 | `reveal` | – | host or PM | Reveals the round, computes statistics. |
 | `nextRound` | – | host or PM | Starts a new round after a reveal. |
 | `nextTicket` | – | host or PM | Moves to the next **open** ticket after the current one in list order (wrapping around; skipping an unfinished one is allowed) and opens its round 1. `NO_TICKET` if no other ticket is open. |
@@ -66,6 +66,7 @@ Messages are JSON objects with a `type`. The first message must be `join`.
 | `raiseHand` | `raised` (boolean) | anyone | Raises/lowers your hand (you want to say something). Hands are lowered automatically on a new round or ticket. |
 | `chat` | `text` (1–500 chars) | anyone | Posts a message to the room chat. The room keeps the latest 100 messages, and every `state` carries them in `room.chat` (`id`, `authorId`, `name`, `text`, `at`). At most 5 messages per sender every 5 s (`RATE_LIMITED`). Optional `image`: a PNG/JPEG/WebP/GIF data URL of at most 140,000 characters (the app shrinks pasted images to fit); then `text` may be empty. The message gets an `imageId`, and the image itself travels separately as `image`. Text is a small Markdown dialect (bold, italic, strike, code, links, quotes, lists); Jira keys like `BMG-123` render as ticket mentions. |
 | `react` | `messageId`, `emoji` | anyone | Toggles your reaction on a chat message (`👍 ❤️ 😆 😮 😢 🎉`); shown in `room.chat[].reactions` as emoji → participant ids. |
+| `setScale` | `scale` (`fibonacci`\|`hours`\|`days`\|`tshirt`) | host or PM | Changes the estimation scale for the **next** round (`scale` in the view). A round being voted on keeps its own scale (`rounds[].scale`) — unless nobody has voted in it yet, then it switches right away. |
 | `nudge` | `participantId?` | anyone | Pings connected voters who haven't voted in the open round — everyone, or one participant (who must still have to vote). Each pinged person gets `nudged`; at most one ping per sender every 10 s (`RATE_LIMITED`). |
 | `setModerator` | `participantId`, `moderator` (boolean) | host | Appoints or removes a **PM** (`isModerator` in the view). A PM may do everything marked *host or PM*: run the queue, reveal, play another round, finalize and re-estimate, and import from Jira through the host's helper. The agreement rule stays with the host. |
 | `jira` | `reqId`, `op` (`searchBoards` \| `listBoards` \| `getBoard` \| `listSprints` \| `listIssues` \| `getIssue` — one ticket with its description, shortened to 8,000 characters, for opening a row), `args` (≤ 3) | host or PM | A Jira **read** run by the host's browser with its helper; the answer comes back as `jiraResult` to the asker only (issues without descriptions, at most 300). PMs never need Jira access or credentials, and only the host writes to Jira (on `finalize`). |
