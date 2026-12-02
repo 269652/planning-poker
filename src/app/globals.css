@@ -472,3 +472,15 @@ ul.people li.hand-up { background: color-mix(in srgb, #f5c542 18%, transparent);
   .session { flex-wrap: wrap; gap: .5rem; padding: .65rem .75rem; }
 }
 ul.issues li { padding: .35rem 0; border-bottom: 1px solid var(--border); } ul.issues label { margin: 0; }
+
+/* hiding the cards / popping them out (screen sharing) */
+.card-tools { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
+.tool-btn { white-space: nowrap; }
+body.popout-cards { margin: 0; padding: .9rem; min-height: 100vh; }
+.popout-picker { max-width: 520px; margin: 0 auto; }
+.popout-picker .deck.sidebar-deck { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .popout-btn { display: none; } /* phones: the card sheet can be swiped away instead */
+  .card-tools { gap: .25rem; }
+  .vote-panel .tool-btn { padding: .25rem .45rem; font-size: .8rem; }
+}

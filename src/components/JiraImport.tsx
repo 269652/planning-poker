@@ -29,6 +29,8 @@ export default function JiraImport({ jira, board: roomBoard, existingKeys, onClo
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
+  /** Bumped by "Refresh": reloads the sprints and the list from Jira. */
+  const [refreshTick, setRefreshTick] = useState(0);
   const isScrum = board?.type === "scrum";
   const searchBoards = useMemo(() => (jira ? (q: string) => jira.searchBoards(q) : null), [jira]);
 
@@ -38,14 +40,18 @@ export default function JiraImport({ jira, board: roomBoard, existingKeys, onClo
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Another board starts from its default source (a refresh keeps the chosen one).
+  useEffect(() => {
+    if (board) setScope(board.type === "scrum" ? "backlog" : "all");
+    setSprints([]);
+  }, [board]);
+
   // Sprints exist only on scrum boards (Jira answers 400 for kanban).
   useEffect(() => {
-    setSprints([]);
-    if (!board || !jira) return;
-    setScope(board.type === "scrum" ? "backlog" : "all");
-    if (board.type !== "scrum") return;
+    if (!board || !jira) { setSprints([]); return; }
+    if (board.type !== "scrum") { setSprints([]); return; }
     jira.listSprints(board.id).then(setSprints).catch((e) => setError((e as Error).message));
-  }, [board, jira]);
+  }, [board, jira, refreshTick]);
 
   useEffect(() => {
     if (!board || !jira) { setIssues([]); return; }
@@ -64,7 +70,7 @@ export default function JiraImport({ jira, board: roomBoard, existingKeys, onClo
       }
     }, q ? 300 : 0);
     return () => clearTimeout(t);
-  }, [board, scope, query, jira]);
+  }, [board, scope, query, jira, refreshTick]);
 
   const selectable = issues.filter((i) => !existingKeys.includes(i.key));
   const allPicked = selectable.length > 0 && selectable.every((i) => picked.has(i.key));
@@ -189,6 +195,12 @@ export default function JiraImport({ jira, board: roomBoard, existingKeys, onClo
                 {streaming ? <><span className="live-dot" aria-hidden /> Streaming · Stop</> : "📡 Stream to everyone"}
               </button>
             )}
+            <button
+              className="small" onClick={() => setRefreshTick((n) => n + 1)} disabled={!board || !jira || loading}
+              title="Load the tickets from Jira again (new, moved or re-estimated tickets)"
+            >
+              {loading ? "Loading…" : "↻ Refresh"}
+            </button>
             <button className="link" onClick={onClose} aria-label="Close">✕</button>
           </div>
         </div>
