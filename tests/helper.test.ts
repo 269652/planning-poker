@@ -111,6 +111,29 @@ describe("jira-helper", () => {
     ]);
   });
 
+  it("forwards ticket edits: only summary and/or description, as text within Jira's limits", async () => {
+    const { seen, helper } = await setup();
+    const json = { ...ORIGIN, "content-type": "application/json" };
+    const put = (body: unknown) => fetch(`${helper}/rest/api/2/issue/BMG-1`, { method: "PUT", headers: json, body: JSON.stringify(body) }).then((r) => r.status);
+    const ok = [
+      { fields: { summary: "New title" } },
+      { fields: { description: "h1. Long\n\n" + "x".repeat(30_000) } },
+      { fields: { summary: "T", description: "" } },
+    ];
+    for (const b of ok) expect(await put(b)).toBe(200);
+    const refused = [
+      { fields: { summary: "  " } },
+      { fields: { summary: "x".repeat(256) } },
+      { fields: { description: "x".repeat(32_768) } },
+      { fields: { summary: 5 } },
+      { fields: { summary: "T", assignee: { name: "x" } } },
+      { fields: { summary: "T" }, update: {} },
+      { fields: {} },
+    ];
+    for (const b of refused) expect(await put(b), JSON.stringify(b).slice(0, 80)).not.toBe(200);
+    expect(seen).toHaveLength(ok.length);
+  });
+
   it("only forwards the endpoints the app needs (it acts as the Jira user)", async () => {
     const { seen, helper } = await setup();
     const calls: [string, string][] = [

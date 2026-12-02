@@ -15,9 +15,9 @@ const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 export const CLIENT_MESSAGE_TYPES = [
   "join", "vote", "reveal", "nextRound", "nextTicket", "finalize", "reopen", "selectTicket", "removeTicket",
-  "addTicket", "importJira", "retryWriteback", "setRule", "setScale", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "ping",
+  "addTicket", "importJira", "retryWriteback", "setRule", "setScale", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "editTicket", "ping",
 ] as const;
-export const SERVER_MESSAGE_TYPES = ["welcome", "state", "error", "pong", "nudged", "image", "jiraResult", "stream", "cursor"] as const;
+export const SERVER_MESSAGE_TYPES = ["welcome", "state", "error", "pong", "nudged", "image", "jiraResult", "stream", "cursor", "editResult"] as const;
 
 /**
  * Where someone's mouse is in the room: the spot in their window, shown at the same spot of everyone
@@ -87,6 +87,9 @@ export const MAX_STREAM_ISSUES = 300;
 export const JIRA_PROXY_OPS = ["searchBoards", "listBoards", "getBoard", "listSprints", "listIssues", "getIssue"] as const;
 /** Descriptions travel to PMs and into the stream at most this long. */
 export const MAX_DESCRIPTION_CHARS = 8000;
+/** Jira's own limits for an issue's summary and description. */
+export const MAX_SUMMARY_CHARS = 255;
+export const MAX_EDIT_DESCRIPTION_CHARS = 32_000;
 export type JiraProxyOp = (typeof JIRA_PROXY_OPS)[number];
 
 export type ClientMessage =
@@ -119,6 +122,11 @@ export type ClientMessage =
   | ({ type: "stream" } & StreamPayload)
   /** PM: a Jira read through the host's helper; answered with `jiraResult` (same `reqId`). */
   | { type: "jira"; reqId: string; op: JiraProxyOp; args: (string | number | Record<string, unknown>)[] }
+  /**
+   * Host or PM: edit a ticket's title and/or description (Jira wiki markup). A Jira ticket is saved
+   * to Jira first (by the host); answered with `editResult` (same `reqId`).
+   */
+  | { type: "editTicket"; reqId: string; ticketId: string; title?: string; description?: string }
   | { type: "ping" };
 
 export type ServerMessage =
@@ -134,7 +142,9 @@ export type ServerMessage =
   /** Someone (host or PM) is streaming their import dialog. */
   | ({ type: "stream"; from: string; name: string } & StreamPayload)
   /** The answer to a PM's `jira` request. */
-  | { type: "jiraResult"; reqId: string; ok: true; data: unknown } | { type: "jiraResult"; reqId: string; ok: false; error: string };
+  | { type: "jiraResult"; reqId: string; ok: true; data: unknown } | { type: "jiraResult"; reqId: string; ok: false; error: string }
+  /** The answer to `editTicket`, to the editor only. */
+  | { type: "editResult"; reqId: string; ok: true } | { type: "editResult"; reqId: string; ok: false; error: string };
 
 function str(o: Record<string, unknown>, k: string, max = 500): string {
   const v = o[k];
@@ -262,6 +272,22 @@ export function parseClientMessage(raw: string): ClientMessage {
         || (typeof a === "object" && a !== null && !Array.isArray(a) && JSON.stringify(a).length <= 500);
       if (!Array.isArray(args) || args.length > 3 || !args.every(okArg)) throw new ProtocolError("Invalid Jira arguments");
       return { type: "jira", reqId: str(m, "reqId", 40), op: op as JiraProxyOp, args: args as (string | number | Record<string, unknown>)[] };
+    }
+    case "editTicket": {
+      const out: Extract<ClientMessage, { type: "editTicket" }> = { type: "editTicket", reqId: str(m, "reqId", 40), ticketId: str(m, "ticketId", 100) };
+      if (m.title !== undefined) {
+        // A blank title is refused by the host with an `editResult` (the editor waits for one).
+        if (typeof m.title !== "string" || m.title.length > MAX_SUMMARY_CHARS) throw new ProtocolError(`title must be text of at most ${MAX_SUMMARY_CHARS} characters`);
+        out.title = m.title;
+      }
+      if (m.description !== undefined) {
+        if (typeof m.description !== "string" || m.description.length > MAX_EDIT_DESCRIPTION_CHARS) {
+          throw new ProtocolError(`description must be text of at most ${MAX_EDIT_DESCRIPTION_CHARS} characters`);
+        }
+        out.description = m.description;
+      }
+      if (out.title === undefined && out.description === undefined) throw new ProtocolError("Nothing to change");
+      return out;
     }
     case "chat": {
       const image = m.image;

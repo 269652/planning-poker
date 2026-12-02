@@ -61,6 +61,14 @@ export class MockJira implements JiraGateway {
     });
   }
 
+  async updateIssue(key: string, fields: { summary?: string; description?: string }): Promise<void> {
+    if (this.failWrites) throw new JiraError(this.failWrites, 500);
+    const i = this.issues.get(key.toUpperCase());
+    if (!i) throw new JiraError(`Issue ${key} not found`, 404);
+    if (fields.summary !== undefined) i.summary = fields.summary;
+    if (fields.description !== undefined) i.description = fields.description;
+  }
+
   async writeEstimate(key: string, points: number, comment?: string): Promise<void> {
     if (this.failWrites) throw new JiraError(this.failWrites, 500);
     const i = this.issues.get(key.toUpperCase());

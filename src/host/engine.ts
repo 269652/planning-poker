@@ -150,6 +150,7 @@ export class HostEngine {
       }
       if (!conn.pid) throw new RoomError("NOT_JOINED", "Join a room first");
       if (msg.type === "jira") { await this.jiraProxy(conn, conn.pid, msg); return; }
+      if (msg.type === "editTicket") { await this.editTicket(conn, conn.pid, msg); return; }
       if (msg.type === "stream") { this.stream(conn, conn.pid, msg); return; }
       if (msg.type === "cursor") {
         // Everyone's mouse, relayed to everyone else as is (it's anchored to what's on screen, and
@@ -245,7 +246,36 @@ export class HostEngine {
     }
   }
 
-  private async handle(pid: string, msg: Exclude<ClientMessage, { type: "join" | "ping" | "leave" | "jira" | "stream" | "cursor" }>) {
+  /**
+   * Host or PM edits a ticket. A Jira ticket is saved to Jira first (with the host's helper) and
+   * changes in the room only once Jira took it, so the room never shows what Jira doesn't have.
+   * The answer goes to the editor only (their editor stays open on failure, nothing is lost).
+   */
+  private async editTicket(conn: Conn, pid: string, msg: Extract<ClientMessage, { type: "editTicket" }>) {
+    const reply = (r: { ok: true } | { ok: false; error: string }) => this.safeSend(conn, { type: "editResult", reqId: msg.reqId, ...r });
+    try {
+      const room = this.room;
+      if (!room.canModerate(pid)) throw new RoomError("FORBIDDEN", "Only the host or a PM can edit tickets");
+      const t = room.getTicket(msg.ticketId);
+      if (!t) throw new RoomError("NOT_FOUND", "That ticket is no longer in the session");
+      const title = msg.title?.trim();
+      if (title !== undefined && !title) throw new RoomError("INVALID", "The title must not be empty");
+      if (t.source === "jira" && t.key) {
+        if (!this.jira) throw new JiraError("The host's Jira helper is not connected — nothing was saved");
+        await this.jira.updateIssue(t.key, {
+          ...(title !== undefined ? { summary: title } : {}),
+          ...(msg.description !== undefined ? { description: msg.description } : {}),
+        });
+      }
+      room.editTicket(pid, t.id, { title, description: msg.description });
+      this.broadcast();
+      reply({ ok: true });
+    } catch (e) {
+      reply({ ok: false, error: (e as Error).message || "Saving failed" });
+    }
+  }
+
+  private async handle(pid: string, msg: Exclude<ClientMessage, { type: "join" | "ping" | "leave" | "jira" | "stream" | "cursor" | "editTicket" }>) {
     const room = this.room;
     switch (msg.type) {
       case "vote": room.vote(pid, msg.card); break;

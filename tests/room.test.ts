@@ -585,3 +585,29 @@ describe("Room: summary for the landing page", () => {
     expect(JSON.stringify(s)).not.toContain("token");
   });
 });
+
+describe("Room: editing a ticket", () => {
+  function setup() {
+    const room = makeRoom();
+    const host = room.join({ name: "Host" }).participant.id;
+    const bob = room.join({ name: "Bob" }).participant.id;
+    const t = room.addTicket(host, { title: "Login", description: "old" });
+    return { room, host, bob, t };
+  }
+
+  it("the host changes title and/or description; the title is trimmed", () => {
+    const { room, host, t } = setup();
+    room.editTicket(host, t.id, { title: "  Login v2 " });
+    expect(room.getTicket(t.id)).toMatchObject({ title: "Login v2", description: "old" });
+    room.editTicket(host, t.id, { description: "h1. New\n\n*bold*" });
+    expect(room.getTicket(t.id)).toMatchObject({ title: "Login v2", description: "h1. New\n\n*bold*" });
+  });
+
+  it("only the host or a PM may edit; an empty title or unknown ticket is refused", () => {
+    const { room, host, bob, t } = setup();
+    expect(codeOf(() => room.editTicket(bob, t.id, { title: "x" }))).toBe("FORBIDDEN");
+    expect(codeOf(() => room.editTicket(host, t.id, { title: "   " }))).toBe("INVALID");
+    expect(codeOf(() => room.editTicket(host, "nope", { title: "x" }))).toBe("NOT_FOUND");
+    expect(room.getTicket(t.id)!.title).toBe("Login");
+  });
+});

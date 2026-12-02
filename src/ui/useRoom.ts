@@ -45,6 +45,8 @@ export function useRoom(opts: { roomId: string; name: string; role: Role; enable
   const sendRef = useRef<(m: ClientMessage) => void>(() => {});
   const probeRef = useRef<() => void>(() => {});
   const errId = useRef(0);
+  /** Ticket edits waiting for the host's answer (reqId → settle). */
+  const edits = useRef(new Map<string, (r: { ok: true } | { ok: false; error: string }) => void>());
 
   useEffect(() => {
     if (!enabled) return;
@@ -57,6 +59,7 @@ export function useRoom(opts: { roomId: string; name: string; role: Role; enable
     let isPm = false;
     const deliver = (m: ServerMessage) => {
       if (relayJira?.receive(m)) return;
+      if (m.type === "editResult") { const settle = edits.current.get(m.reqId); edits.current.delete(m.reqId); settle?.(m); return; }
       if (streams.receive(m)) return;
       if (presence.receive(m)) return;
       if (m.type === "welcome") { store.setToken(roomId, m.token); setToken(m.token); }
@@ -171,8 +174,17 @@ export function useRoom(opts: { roomId: string; name: string; role: Role; enable
   }, [roomId, name, role, enabled, hosting, streams, presence]);
 
   const send = useCallback((m: ClientMessage) => sendRef.current(m), []);
+  /** Host or PM: saves a ticket's title/description (to Jira first, for Jira tickets). Rejects with the reason. */
+  const editTicket = useCallback((ticketId: string, fields: { title?: string; description?: string }) => new Promise<void>((resolve, reject) => {
+    const reqId = `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    const timer = setTimeout(() => {
+      if (edits.current.delete(reqId)) reject(new Error("No answer from the host — is the room still open? Nothing was lost; try again."));
+    }, 30_000);
+    edits.current.set(reqId, (r) => { clearTimeout(timer); if (r.ok) resolve(); else reject(new Error(r.error)); });
+    sendRef.current({ type: "editTicket", reqId, ticketId, ...fields });
+  }), []);
   const dismissError = useCallback(() => setError(null), []);
   const retryHelper = useCallback(() => { setHelper({ state: "checking" }); probeRef.current(); }, []);
 
-  return { view, status, error, fatal, token, send, dismissError, hostPeer, helper, jira, retryHelper, nudged, images, streams, presence };
+  return { view, status, error, fatal, token, send, editTicket, dismissError, hostPeer, helper, jira, retryHelper, nudged, images, streams, presence };
 }

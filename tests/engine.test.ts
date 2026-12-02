@@ -410,3 +410,67 @@ describe("HostEngine: Jira (the host's browser talks to Jira, guests never do)",
     expect(host.errors.at(-1)!.code).toBe("JIRA");
   });
 });
+
+describe("HostEngine: editing a ticket (saved to Jira first)", () => {
+  const edits = (p: TestPeer) => p.messages.filter((m) => m.type === "editResult") as Extract<ServerMessage, { type: "editResult" }>[];
+
+  it("a Jira ticket is saved to Jira, then changes in the room; the answer goes to the editor only", async () => {
+    const host = await join("Host");
+    const bob = await join("Bob");
+    await host.send({ type: "importJira", issueKeys: ["DEMO-101"] });
+    const id = host.view!.tickets[0].id;
+    await host.send({ type: "editTicket", reqId: "e1", ticketId: id, title: "Reset password", description: "h2. AC\n\n* link expires" });
+    expect(edits(host).at(-1)).toEqual({ type: "editResult", reqId: "e1", ok: true });
+    expect(edits(bob)).toHaveLength(0);
+    const [issue] = await jira.getIssues(["DEMO-101"]);
+    expect(issue).toMatchObject({ summary: "Reset password", description: "h2. AC\n\n* link expires" });
+    expect(bob.view!.tickets[0]).toMatchObject({ title: "Reset password", description: "h2. AC\n\n* link expires" });
+  });
+
+  it("when Jira refuses, nothing changes in the room", async () => {
+    const host = await join("Host");
+    await host.send({ type: "importJira", issueKeys: ["DEMO-101"] });
+    const before = host.view!.tickets[0];
+    jira.failWrites = "jira down";
+    await host.send({ type: "editTicket", reqId: "e1", ticketId: before.id, title: "Changed" });
+    expect(edits(host).at(-1)).toMatchObject({ reqId: "e1", ok: false, error: "jira down" });
+    expect(host.view!.tickets[0].title).toBe(before.title);
+  });
+
+  it("without the helper, a Jira ticket is not edited at all", async () => {
+    const host = await join("Host");
+    await host.send({ type: "importJira", issueKeys: ["DEMO-101"] });
+    const before = host.view!.tickets[0];
+    engine.setJira(null);
+    await host.send({ type: "editTicket", reqId: "e1", ticketId: before.id, title: "Changed" });
+    expect(edits(host).at(-1)).toMatchObject({ ok: false, error: expect.stringMatching(/helper/) });
+    expect(host.view!.tickets[0].title).toBe(before.title);
+  });
+
+  it("a session ticket changes in the room only; a PM may edit, a voter may not", async () => {
+    engine.setJira(null);
+    const host = await join("Host");
+    const pm = await join("Paula");
+    const bob = await join("Bob");
+    await host.send({ type: "addTicket", title: "Local" });
+    const id = host.view!.tickets[0].id;
+    await host.send({ type: "selectTicket", ticketId: id }); // descriptions travel for the current ticket
+    await bob.send({ type: "editTicket", reqId: "b1", ticketId: id, title: "Hacked" });
+    expect(edits(bob).at(-1)).toMatchObject({ reqId: "b1", ok: false });
+    await host.send({ type: "setModerator", participantId: pm.you!, moderator: true });
+    await pm.send({ type: "editTicket", reqId: "p1", ticketId: id, description: "*new*" });
+    expect(edits(pm).at(-1)).toMatchObject({ reqId: "p1", ok: true });
+    expect(bob.view!.tickets[0]).toMatchObject({ title: "Local", description: "*new*" });
+  });
+
+  it("an unknown ticket or an empty title is answered with an error", async () => {
+    const host = await join("Host");
+    await host.send({ type: "importJira", issueKeys: ["DEMO-101"] });
+    await host.send({ type: "editTicket", reqId: "e1", ticketId: "nope", title: "x" });
+    expect(edits(host).at(-1)).toMatchObject({ reqId: "e1", ok: false });
+    await host.send({ type: "editTicket", reqId: "e2", ticketId: host.view!.tickets[0].id, title: "  " });
+    expect(edits(host).at(-1)).toMatchObject({ reqId: "e2", ok: false });
+    const [issue] = await jira.getIssues(["DEMO-101"]);
+    expect(issue.summary).toBe("User can reset their password via email");
+  });
+});

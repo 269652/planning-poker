@@ -34,6 +34,8 @@ interface Props {
   error: SocketError | null;
   dismissError: () => void;
   send: (m: ClientMessage) => void;
+  /** Host or PM: saves a ticket's title/description. */
+  editTicket: (ticketId: string, fields: { title?: string; description?: string }) => Promise<void>;
   shareUrl: string;
   hosting: boolean;
   hostPeer: HostState;
@@ -55,7 +57,7 @@ const PEER_LABEL: Record<HostState, { text: string; tone: string; title: string 
   offline: { text: "Reconnecting…", tone: "bad", title: "Lost the connection to the relay; reconnecting. Guests re-join automatically." },
 };
 
-export default function Board({ view, status, error, dismissError, send, shareUrl, hosting, hostPeer, helper, jira, retryHelper, nudged, images, streams, presence }: Props) {
+export default function Board({ view, status, error, dismissError, send, editTicket, shareUrl, hosting, hostPeer, helper, jira, retryHelper, nudged, images, streams, presence }: Props) {
   const [importing, setImporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [toasts, setToasts] = useState<(Toast & { n: number })[]>([]);
@@ -166,7 +168,7 @@ export default function Board({ view, status, error, dismissError, send, shareUr
           <SideTabs view={view} queue={queue} isHost={canModerate} send={send} onImport={onImport} images={images} />
         </aside>
         <main>
-          <RoundPanel view={view} ticket={queue.current} next={queue.next} remaining={queue.upNext.length} isHost={canModerate} send={send} />
+          <RoundPanel view={view} ticket={queue.current} next={queue.next} remaining={queue.upNext.length} isHost={canModerate} send={send} onEditTicket={canModerate ? editTicket : undefined} />
         </main>
         <aside className="col-right">
           <VotePanel ticket={queue.current} me={me ?? null} scale={view.scale} send={send} />

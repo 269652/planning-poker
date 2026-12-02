@@ -418,6 +418,19 @@ export class Room {
     this.startRound(t);
   }
 
+  /** Host or PM: a ticket's title and/or description (Jira wiki markup) change. */
+  editTicket(actor: string, ticketId: string, input: { title?: string; description?: string }): Ticket {
+    this.requireModerator(actor);
+    const t = this.ticket(ticketId);
+    if (input.title !== undefined) {
+      const title = input.title.trim();
+      if (!title) throw new RoomError("INVALID", "The title must not be empty");
+      t.title = title.slice(0, 300);
+    }
+    if (input.description !== undefined) t.description = input.description;
+    return structuredClone(t);
+  }
+
   setWriteback(ticketId: string, wb: Writeback): void {
     this.ticket(ticketId).writeback = { ...wb, at: wb.at ?? this.now() };
   }

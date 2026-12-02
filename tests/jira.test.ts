@@ -354,3 +354,27 @@ describe("MockJira", () => {
     await expect(j.writeEstimate("DEMO-1", 3)).rejects.toThrow("jira down");
   });
 });
+
+describe("JiraClient.updateIssue", () => {
+  it("PUTs only the given summary/description", async () => {
+    const { fn, calls } = fakeFetch({ "PUT /rest/api/2/issue/P-1": () => undefined });
+    await new JiraClient(cfg, fn).updateIssue("P-1", { summary: "New", description: "h1. D" });
+    await new JiraClient(cfg, fn).updateIssue("P-1", { description: "only" });
+    expect(calls.map((c) => [c.method, c.body])).toEqual([
+      ["PUT", { fields: { summary: "New", description: "h1. D" } }],
+      ["PUT", { fields: { description: "only" } }],
+    ]);
+  });
+
+  it("sends nothing for an empty change and rejects malformed keys", async () => {
+    const { fn, calls } = fakeFetch({});
+    await new JiraClient(cfg, fn).updateIssue("P-1", {});
+    await expect(new JiraClient(cfg, fn).updateIssue("../../admin", { summary: "x" })).rejects.toThrow(/issue key/i);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("reports Jira's refusal", async () => {
+    const { fn } = fakeFetch({ "PUT /rest/api/2/issue/P-1": () => new Response("nope", { status: 400 }) });
+    await expect(new JiraClient(cfg, fn).updateIssue("P-1", { summary: "x" })).rejects.toThrow(/400/);
+  });
+});

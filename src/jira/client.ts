@@ -219,6 +219,15 @@ export class JiraClient implements JiraGateway {
     }
   }
 
+  async updateIssue(key: string, fields: { summary?: string; description?: string }): Promise<void> {
+    this.assertKey(key);
+    const f: Record<string, string> = {};
+    if (fields.summary !== undefined) f.summary = fields.summary;
+    if (fields.description !== undefined) f.description = fields.description;
+    if (Object.keys(f).length === 0) return;
+    await this.request("PUT", `/rest/api/2/issue/${key}`, { fields: f });
+  }
+
   /**
    * Sets the estimate. Which field holds it can differ per issue type (an Initiative's screen may
    * lack the field a Story has) and per Jira ("Story point estimate", "Story Points", "Estimate"…).

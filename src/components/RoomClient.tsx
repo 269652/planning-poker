@@ -108,6 +108,7 @@ export default function RoomClient() {
       error={conn.error}
       dismissError={conn.dismissError}
       send={conn.send}
+      editTicket={conn.editTicket}
       shareUrl={joinUrlFor(siteUrl(), roomId)}
       hosting={hosting}
       hostPeer={conn.hostPeer}

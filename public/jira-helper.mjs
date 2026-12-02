@@ -156,7 +156,7 @@ export function createJiraHelper({ jira, origins, fetchImpl = fetch }) {
     if (req.method !== "GET") {
       const chunks = [];
       let size = 0;
-      for await (const c of req) { size += c.length; if (size > 64 * 1024) return reply(413, { error: "Body too large" }); chunks.push(c); }
+      for await (const c of req) { size += c.length; if (size > 256 * 1024) return reply(413, { error: "Body too large" }); chunks.push(c); }
       body = Buffer.concat(chunks).toString("utf8");
       if (!validBody(req.method, body)) return reply(400, { error: "Only a single numeric field update or a plain comment is forwarded." });
     }
@@ -173,7 +173,10 @@ export function createJiraHelper({ jira, origins, fetchImpl = fetch }) {
   return server;
 }
 
-/** PUT may only set one numeric field (the story points) or the board estimate; POST may only add a text comment. */
+/**
+ * PUT may only set one numeric field (the story points), the board estimate, or an issue's summary
+ * and/or description (text); POST may only add a text comment.
+ */
 function validBody(method, text) {
   let b;
   try { b = JSON.parse(text); } catch { return false; }
@@ -181,6 +184,14 @@ function validBody(method, text) {
   if (method === "PUT" && "value" in b) {
     // The board estimation API: { value: "5" } — one number, as text.
     return Object.keys(b).length === 1 && typeof b.value === "string" && /^\d{1,6}(\.\d{1,3})?$/.test(b.value);
+  }
+  if (method === "PUT" && b.fields && typeof b.fields === "object" && !Array.isArray(b.fields)
+    && Object.keys(b.fields).length > 0 && Object.keys(b.fields).every((k) => k === "summary" || k === "description")) {
+    // Editing a ticket: its summary (≤ 255) and/or description (≤ 32,767), as text.
+    const f = b.fields;
+    return Object.keys(b).length === 1
+      && (f.summary === undefined || (typeof f.summary === "string" && f.summary.trim() !== "" && f.summary.length <= 255))
+      && (f.description === undefined || (typeof f.description === "string" && f.description.length <= 32767));
   }
   if (method === "PUT") {
     const keys = Object.keys(b);

@@ -61,6 +61,18 @@ describe("parseClientMessage", () => {
     expect(() => p({ type: "raiseHand", raised: "yes" })).toThrow(ProtocolError);
   });
 
+  it("validates editTicket", () => {
+    expect(p({ type: "editTicket", reqId: "r", ticketId: "t", description: "" })).toEqual({ type: "editTicket", reqId: "r", ticketId: "t", description: "" });
+    expect(p({ type: "editTicket", reqId: "r", ticketId: "t", title: " T ", description: "h2. x" }))
+      .toEqual({ type: "editTicket", reqId: "r", ticketId: "t", title: " T ", description: "h2. x" }); // the host trims
+    expect(() => p({ type: "editTicket", reqId: "r", ticketId: "t" })).toThrow(ProtocolError); // nothing to change
+    // A blank title reaches the host, which answers with an editResult (the editor waits for one).
+    expect(p({ type: "editTicket", reqId: "r", ticketId: "t", title: "" })).toMatchObject({ title: "" });
+    expect(() => p({ type: "editTicket", reqId: "r", ticketId: "t", title: 5 })).toThrow(ProtocolError);
+    expect(() => p({ type: "editTicket", reqId: "r", ticketId: "t", title: "x".repeat(256) })).toThrow(ProtocolError);
+    expect(() => p({ type: "editTicket", reqId: "r", ticketId: "t", description: 5 })).toThrow(ProtocolError);
+  });
+
   it("validates setScale", () => {
     expect(p({ type: "setScale", scale: "hours" })).toEqual({ type: "setScale", scale: "hours" });
     expect(() => p({ type: "setScale", scale: "furlongs" })).toThrow(ProtocolError);
@@ -86,7 +98,7 @@ describe("message type registry", () => {
       addTicket: { title: "t" }, importJira: { issueKeys: ["A-1"] }, retryWriteback: { ticketId: "t" },
       setRule: { rule: "adjacent" }, setScale: { scale: "tshirt" }, raiseHand: { raised: true }, nudge: {}, chat: { text: "hi" }, react: { messageId: "m", emoji: "👍" }, leave: {}, ping: {},
       setModerator: { participantId: "p", moderator: true }, jira: { reqId: "r1", op: "searchBoards", args: ["BMG"] },
-      stream: { kind: "end" }, cursor: { spot: null },
+      stream: { kind: "end" }, cursor: { spot: null }, editTicket: { reqId: "r", ticketId: "t", title: "New" },
     };
     expect(Object.keys(samples).sort()).toEqual([...CLIENT_MESSAGE_TYPES].sort());
     for (const type of CLIENT_MESSAGE_TYPES) expect(() => p({ type, ...(samples[type] as object) }), type).not.toThrow();

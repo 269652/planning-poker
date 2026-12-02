@@ -57,4 +57,5 @@ export class RelayJiraGateway implements JiraGateway {
     return found.filter((i): i is JiraIssue => !!i);
   }
   writeEstimate(): Promise<void> { return Promise.reject(new Error("Only the host writes to Jira")); }
+  updateIssue(): Promise<void> { return Promise.reject(new Error("Only the host writes to Jira")); }
 }

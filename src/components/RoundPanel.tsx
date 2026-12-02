@@ -10,9 +10,11 @@ import TicketCard from "./TicketCard";
 interface Props {
   view: RoomView; ticket: TicketView | null; next: TicketView | null; remaining: number;
   isHost: boolean; send: (m: ClientMessage) => void;
+  /** Host or PM: edit the ticket (title, description). */
+  onEditTicket?: (ticketId: string, fields: { title?: string; description?: string }) => Promise<void>;
 }
 
-export default function RoundPanel({ view, ticket, next, remaining, isHost, send }: Props) {
+export default function RoundPanel({ view, ticket, next, remaining, isHost, send, onEditTicket }: Props) {
   if (!ticket) {
     return (
       <section className="panel center">
@@ -40,7 +42,7 @@ export default function RoundPanel({ view, ticket, next, remaining, isHost, send
 
   return (
     <>
-      <TicketCard ticket={ticket} roundNumber={round?.number ?? 1} />
+      <TicketCard ticket={ticket} roundNumber={round?.number ?? 1} onEdit={onEditTicket} />
 
       {estimated && (
         <section className="panel result">

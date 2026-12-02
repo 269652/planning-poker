@@ -36,4 +36,6 @@ export interface JiraGateway {
    * issue's edit screen.
    */
   writeEstimate(key: string, points: number, comment?: string, boardId?: number): Promise<void>;
+  /** Changes the summary and/or description (Jira wiki markup) of an issue. */
+  updateIssue(key: string, fields: { summary?: string; description?: string }): Promise<void>;
 }
