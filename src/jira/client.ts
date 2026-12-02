@@ -207,8 +207,7 @@ export class JiraClient implements JiraGateway {
 
   async writeEstimate(key: string, points: number, comment?: string): Promise<void> {
     this.assertKey(key);
-    const field = await this.pointsField();
-    await this.request("PUT", `/rest/api/2/issue/${key}`, { fields: { [field]: points } });
+    await this.putPoints(key, points);
     if (comment) {
       try {
         await this.request("POST", `/rest/api/2/issue/${key}/comment`, { body: comment });
@@ -216,6 +215,39 @@ export class JiraClient implements JiraGateway {
         throw new JiraError(`Estimate saved, but adding the comment failed: ${(e as Error).message}`, (e as JiraError).status);
       }
     }
+  }
+
+  /**
+   * Sets the estimate. Some issue types (Initiative, Epic…) have a different estimate field on
+   * their screen, or none: when Jira says the field "cannot be set", the other estimate fields of
+   * this Jira ("Story point estimate", "Story Points") are tried before giving up.
+   */
+  private async putPoints(key: string, points: number): Promise<void> {
+    const first = await this.pointsField();
+    let candidates = [first];
+    let lastError: unknown;
+    for (let i = 0; i < candidates.length; i++) {
+      const field = candidates[i];
+      try {
+        await this.request("PUT", `/rest/api/2/issue/${key}`, { fields: { [field]: points } });
+        return;
+      } catch (e) {
+        if (!(e instanceof JiraError) || e.status !== 400 || !/cannot be set|not on the appropriate screen/i.test(e.message)) throw e;
+        lastError = e;
+        if (i === 0) {
+          // Other fields that hold an estimate (a read-only lookup; if it fails, give up with the original error).
+          try {
+            const fields: { id: string; name: string }[] = await this.request("GET", "/rest/api/2/field");
+            const others = fields.filter((f) => f.id !== first && POINT_FIELD_NAMES.includes(f.name.toLowerCase())).map((f) => f.id);
+            candidates = [first, ...others];
+          } catch { break; }
+        }
+      }
+    }
+    throw new JiraError(
+      `${key} has no estimate field Jira lets us set (this issue type probably has no story points on its screen), so nothing was written. ${(lastError as Error).message}`,
+      400,
+    );
   }
 
   private toIssue(i: Json, field: string): JiraIssue {

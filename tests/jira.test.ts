@@ -144,6 +144,41 @@ describe("JiraClient", () => {
     expect(calls.find((c) => c.method === "POST")!.body).toEqual({ body: "hello" });
   });
 
+  const cannotSet = (f: string) => new Response(JSON.stringify({ errorMessages: [], errors: { [f]: `Field '${f}' cannot be set. It is not on the appropriate screen, or unknown.` } }), { status: 400 });
+
+  it("falls back to the other estimate field when the first is not on the issue's screen", async () => {
+    let n = 0;
+    const { fn, calls } = fakeFetch({
+      "GET /rest/api/2/field": () => [{ id: "customfield_10022", name: "Story point estimate" }, { id: "customfield_10016", name: "Story Points" }],
+      "PUT /rest/api/2/issue/P-1": () => (n++ === 0 ? cannotSet("customfield_10022") : undefined),
+      "POST /rest/api/2/issue/P-1/comment": () => ({ id: "1" }),
+    });
+    await new JiraClient(cfg, fn).writeEstimate("P-1", 8, "hello");
+    expect(calls.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([
+      { fields: { customfield_10022: 8 } }, { fields: { customfield_10016: 8 } },
+    ]);
+    expect(calls.some((c) => c.method === "POST")).toBe(true);
+  });
+
+  it("explains clearly (and writes no comment) when no estimate field can be set on the issue", async () => {
+    const { fn, calls } = fakeFetch({
+      "GET /rest/api/2/field": () => [{ id: "customfield_10022", name: "Story point estimate" }, { id: "customfield_10016", name: "Story Points" }],
+      "PUT /rest/api/2/issue/P-1": () => cannotSet("customfield_10022"),
+    });
+    await expect(new JiraClient(cfg, fn).writeEstimate("P-1", 8, "hello")).rejects.toThrow(/no estimate field.*nothing was written/s);
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(2);
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("other write errors are not retried on another field", async () => {
+    const { fn, calls } = fakeFetch({
+      "GET /rest/api/2/field": () => [{ id: "customfield_10022", name: "Story point estimate" }, { id: "customfield_10016", name: "Story Points" }],
+      "PUT /rest/api/2/issue/P-1": () => new Response("nope", { status: 403 }),
+    });
+    await expect(new JiraClient(cfg, fn).writeEstimate("P-1", 8)).rejects.toThrow(/403/);
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
+  });
+
   it("does not post a comment when none is given", async () => {
     const { fn, calls } = fakeFetch({ "GET /rest/api/2/field": fields, "PUT /rest/api/2/issue/P-1": () => undefined });
     await new JiraClient(cfg, fn).writeEstimate("P-1", 8);
