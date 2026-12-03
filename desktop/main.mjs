@@ -1,7 +1,7 @@
 // Planning Poker Jira helper as a desktop app: asks for the Jira address and a personal access
 // token once, stores the token encrypted by the operating system, and runs the same local helper
 // as `node jira-helper.mjs` — in the background, with a tray icon.
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, safeStorage, shell, Tray } from "electron";
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, safeStorage, shell, Tray } from "electron";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -133,6 +133,7 @@ ipcMain.handle("openTokenPage", (_e, jiraUrl) => {
   try { void shell.openExternal(tokenPageUrl(jiraUrl)); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle("openSite", () => shell.openExternal(SITE));
+ipcMain.handle("copySite", () => clipboard.writeText(SITE));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

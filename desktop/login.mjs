@@ -2,7 +2,6 @@
 // the app then creates a personal access token with that session. The password is never read, and the
 // session is kept in memory only (a partition without "persist:") and cleared afterwards.
 import { BrowserWindow, session } from "electron";
-import os from "node:os";
 
 const EXPIRES_IN_DAYS = 90;
 
@@ -16,7 +15,7 @@ const createScript = (base, name) => `(async () => {
     headers: { "content-type": "application/json", accept: "application/json", "x-atlassian-token": "no-check" },
     body: JSON.stringify({ name: ${JSON.stringify(name)}, expirationDuration: ${EXPIRES_IN_DAYS} }),
   });
-  if (!r.ok) return { status: r.status };
+  if (!r.ok) return { status: r.status, detail: (await r.text()).slice(0, 300) };
   return { token: (await r.json()).rawToken };
 })()`;
 
@@ -26,7 +25,8 @@ export async function createTokenByLogin(jiraUrl, parent) {
     width: 960, height: 760, parent: parent ?? undefined, title: "Sign in to Jira", autoHideMenuBar: true,
     webPreferences: { session: ses, contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
-  const name = `Planning Poker (${os.hostname()}, ${new Date().toISOString().slice(0, 16).replace("T", " ")})`;
+  // Jira limits token names to 40 characters.
+  const name = `Planning Poker ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
   let timer;
   try {
     return await new Promise((resolve, reject) => {
@@ -44,7 +44,7 @@ export async function createTokenByLogin(jiraUrl, parent) {
           else if (r) {
             reject(new Error(r.status === 404
               ? "This Jira does not offer personal access tokens through its API. Create one by hand below."
-              : `Jira did not create a token (answer ${r.status}). Create one by hand below.`));
+              : `Jira did not create a token (answer ${r.status}: ${r.detail || "no details"}). Create one by hand below.`));
           }
         } catch { /* the page navigated away meanwhile: try again */ }
         busy = false;

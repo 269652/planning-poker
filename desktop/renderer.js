@@ -39,3 +39,8 @@ $("token-page").addEventListener("click", async () => {
 });
 $("disconnect").addEventListener("click", () => window.helper.disconnect());
 $("open-site").addEventListener("click", () => window.helper.openSite());
+$("copy-site").addEventListener("click", async () => {
+  await window.helper.copySite();
+  $("copy-site").textContent = "Copied";
+  setTimeout(() => { $("copy-site").textContent = "Copy link"; }, 1500);
+});

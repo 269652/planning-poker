@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld("helper", {
   disconnect: () => ipcRenderer.invoke("disconnect"),
   openTokenPage: (jiraUrl) => ipcRenderer.invoke("openTokenPage", jiraUrl),
   openSite: () => ipcRenderer.invoke("openSite"),
+  copySite: () => ipcRenderer.invoke("copySite"),
 });

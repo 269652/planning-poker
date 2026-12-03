@@ -25,7 +25,7 @@
 <body>
   <h1>Planning Poker Jira Helper</h1>
   <div class="muted">Lets the Planning Poker site use Jira in your name. Only needed if you host a room.</div>
-  <div class="row"><button type="button" id="open-site">Open Planning Poker in the browser ↗</button></div>
+  <div class="row"><button type="button" id="open-site">Open Planning Poker in the browser ↗</button><button type="button" id="copy-site">Copy link</button></div>
 
   <section id="connected" hidden>
     <h2><span class="dot"></span>Connected</h2>
@@ -43,26 +43,23 @@
       <input id="url" placeholder="https://jira.example.com/jira" autocomplete="off" spellcheck="false" required>
     </section>
     <section>
-      <h2>2. One-click setup</h2>
-      <p class="muted">Sign in to Jira in the window that opens. The app then creates a token (valid 90 days) and connects. It never reads your password.</p>
-      <button type="button" class="primary" id="one-click">Sign in to Jira and set up</button>
-    </section>
-    <section>
-      <details>
-      <summary>Or create the token by hand</summary>
+      <h2>2. Get a token in your browser</h2>
+      <p class="muted">Opens in your default browser, where your saved Jira login works.</p>
+      <button type="button" class="primary" id="token-page">Open Jira token page in my browser ↗</button>
       <ol>
-        <li>Click the button below (sign in to Jira if asked).</li>
-        <li>You are on <b>Profile → Personal Access Tokens</b>. Click <b>Create token</b>.</li>
-        <li>Name it e.g. <i>Planning Poker</i>, choose an expiry and click <b>Create</b>.</li>
+        <li>Sign in if asked. You are on <b>Profile → Personal Access Tokens</b>.</li>
+        <li>Click <b>Create token</b>, name it e.g. <i>Planning Poker</i>, choose an expiry and click <b>Create</b>.</li>
         <li><b>Copy the token now</b> — Jira shows it only once.</li>
       </ol>
-      <button type="button" id="token-page">Open my token page in Jira</button>
-      <p class="muted">If the page is missing: click your profile picture in Jira → Profile → Personal Access Tokens. This works with Jira Server / Data Center, not with Jira Cloud (*.atlassian.net).</p>
       <label for="token">Personal access token</label>
       <input id="token" type="password" autocomplete="off" spellcheck="false" required>
-      <p class="muted">Stored encrypted on this computer and sent only to your Jira. Treat it like a password.</p>
-      <div class="row"><button id="connect">Connect</button></div>
-      </details>
+      <p class="muted">Stored encrypted on this computer and sent only to your Jira. Treat it like a password. Jira Server / Data Center only, not Jira Cloud.</p>
+      <div class="row"><button class="primary" id="connect">Connect</button></div>
+    </section>
+    <section>
+      <h2>Or: set up automatically</h2>
+      <p class="muted">Sign in to Jira in a window of this app (your browser's saved passwords are not available there). The app then creates a token (valid 90 days) and connects.</p>
+      <button type="button" id="one-click">Sign in here and set up</button>
     </section>
   </form>
 
