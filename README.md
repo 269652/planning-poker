@@ -14,6 +14,31 @@ with an anonymous summary of the rounds.
   are recorded and visualised.
 * Votes are **secret until the host reveals** – hidden votes never leave the host's browser, not just hidden in the UI.
 
+## Anleitung: Einen Raum hosten
+
+Wer nur mitschätzt, braucht nichts zu installieren: Einladungslink öffnen genügt. Die App braucht nur, wer einen Raum
+mit Jira hostet.
+
+1. **Herunterladen:** [neuestes Release](https://github.com/269652/planning-poker/releases/latest)
+   - Windows: `PlanningPokerJiraHelper-<Version>.exe` (keine Installation nötig)
+   - macOS: `…-arm64.dmg` (Apple Silicon) oder `…-x64.dmg` (Intel)
+2. **Erster Start:** Die App ist nicht signiert.
+   - Windows: Im blauen Fenster auf **Weitere Informationen** und dann auf **Trotzdem ausführen** klicken.
+   - macOS: Nach dem blockierten Start unter **Systemeinstellungen → Datenschutz & Sicherheit** erlauben.
+
+   Der Start dauert einen Moment.
+3. **Mit Jira verbinden:** Adresse eures Jira eingeben, dann einen der beiden Wege wählen:
+   - **Open Jira token page in my browser:** im Browser ein Personal Access Token erstellen, kopieren, in der App
+     einfügen und auf **Connect** klicken.
+   - **Sign in here and set up:** im Fenster der App bei Jira anmelden, das Token wird automatisch erstellt.
+
+   Das funktioniert mit Jira Server / Data Center, nicht mit Jira Cloud.
+4. **Loslegen:** Auf **Open Planning Poker in the browser** klicken ([zur Web-App](https://planning-poker-psi-five.vercel.app/)),
+   einen Raum erstellen und den Einladungslink an das Team schicken. Fragt der Browser nach Zugriff auf das lokale
+   Netzwerk, erlauben.
+
+Die App muss laufen, solange du hostest. Beenden kannst du sie über das Symbol im Infobereich (Tray).
+
 ## Quick start
 
 Requires Node.js ≥ 20.9 to develop; the helper needs Node ≥ 18.
