@@ -27,6 +27,12 @@ mit Jira hostet.
    - macOS: Nach dem blockierten Start unter **Systemeinstellungen → Datenschutz & Sicherheit** erlauben.
 
    Der Start dauert einen Moment.
+
+   <p>
+     <img src="docs/images/smartscreen-1.png" width="360" alt="Windows SmartScreen: auf „Weitere Informationen“ klicken">
+     <img src="docs/images/smartscreen-2.png" width="360" alt="Windows SmartScreen: auf „Trotzdem ausführen“ klicken">
+   </p>
+
 3. **Mit Jira verbinden:** Adresse eures Jira eingeben, dann einen der beiden Wege wählen:
    - **Open Jira token page in my browser:** im Browser ein Personal Access Token erstellen, kopieren, in der App
      einfügen und auf **Connect** klicken.
@@ -38,6 +44,10 @@ mit Jira hostet.
    Netzwerk, erlauben.
 
 Die App muss laufen, solange du hostest. Beenden kannst du sie über das Symbol im Infobereich (Tray).
+
+So sieht es aus, wenn alles verbunden ist:
+
+<img src="docs/images/helper-connected.png" width="450" alt="Jira Helper: verbunden">
 
 ## Quick start
 
