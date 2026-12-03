@@ -25,7 +25,8 @@ npm run relay              # local relay on ws://localhost:8788/api/relay (in-me
 npm run dev                # second terminal: http://localhost:3000 — you can also create a demo room with fake Jira data
 ```
 
-To host with your real Jira, create a `.env` (see [`.env.example`](.env.example)) and start the helper in a second terminal:
+To host with your real Jira, use the
+[desktop helper app](https://github.com/269652/planning-poker/releases/latest), or create a `.env` (see [`.env.example`](.env.example)) and start the helper in a second terminal:
 
 ```bash
 npm run jira-helper        # allows http://localhost:3000; for the published site add: -- --origin https://you.github.io

@@ -1,0 +1,58 @@
+# Builds the desktop Jira helper for Windows and macOS and publishes it as a GitHub release.
+# Release a version: push a tag helper-v<version>, e.g. helper-v1.0.0
+name: Desktop Jira helper
+
+on:
+  push:
+    tags: ["helper-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: npm version "${GITHUB_REF_NAME#helper-v}" --no-git-tag-version --allow-same-version
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helper-${{ matrix.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
+            --title "Planning Poker Jira Helper ${GITHUB_REF_NAME#helper-v}" \
+            --notes "Windows: run the .exe (not code-signed: More info, then Run anyway). macOS: arm64 for Apple silicon, x64 for Intel; after the first blocked start, allow it under System Settings, Privacy & Security."

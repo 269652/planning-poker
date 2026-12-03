@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
+<title>Planning Poker Jira Helper</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f7f9; --panel: #fff; --text: #1b2330; --muted: #667085; --border: #e1e5eb; --primary: #3b5bdb; --good: #2f9e44; --bad: #e03131; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1420; --panel: #171e2e; --text: #e8ecf4; --muted: #8b96ab; --border: #2a3448; --primary: #5c7cfa; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 1.25rem; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, "Segoe UI", sans-serif; }
+  h1 { font-size: 1.2rem; margin: 0 0 .25rem; } h2 { font-size: .95rem; margin: 0 0 .5rem; } summary { cursor: pointer; font-weight: 600; }
+  .muted { color: var(--muted); } .error { color: var(--bad); }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-top: .9rem; }
+  ol { margin: 0 0 .75rem; padding-left: 1.2rem; }
+  label { display: block; font-weight: 600; margin: .5rem 0 .25rem; }
+  input { width: 100%; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; }
+  button { padding: .5rem .9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .9rem; }
+  .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--good); margin-right: .4rem; }
+</style>
+</head>
+<body>
+  <h1>Planning Poker Jira Helper</h1>
+  <div class="muted">Lets the Planning Poker site use Jira in your name. Only needed if you host a room.</div>
+  <div class="row"><button type="button" id="open-site">Open Planning Poker in the browser ↗</button></div>
+
+  <section id="connected" hidden>
+    <h2><span class="dot"></span>Connected</h2>
+    <div>Signed in to <b id="who-url"></b> as <b id="who"></b>.</div>
+    <p class="muted">You can host rooms now. Closing this window keeps the helper running in the tray; quit it from the tray icon.</p>
+    <div class="row">
+      <button id="disconnect">Sign out and delete token</button>
+    </div>
+  </section>
+
+  <form id="setup" hidden>
+    <section>
+      <h2>1. Your Jira</h2>
+      <label for="url">Jira address</label>
+      <input id="url" placeholder="https://jira.example.com/jira" autocomplete="off" spellcheck="false" required>
+    </section>
+    <section>
+      <h2>2. One-click setup</h2>
+      <p class="muted">Sign in to Jira in the window that opens. The app then creates a token (valid 90 days) and connects. It never reads your password.</p>
+      <button type="button" class="primary" id="one-click">Sign in to Jira and set up</button>
+    </section>
+    <section>
+      <details>
+      <summary>Or create the token by hand</summary>
+      <ol>
+        <li>Click the button below (sign in to Jira if asked).</li>
+        <li>You are on <b>Profile → Personal Access Tokens</b>. Click <b>Create token</b>.</li>
+        <li>Name it e.g. <i>Planning Poker</i>, choose an expiry and click <b>Create</b>.</li>
+        <li><b>Copy the token now</b> — Jira shows it only once.</li>
+      </ol>
+      <button type="button" id="token-page">Open my token page in Jira</button>
+      <p class="muted">If the page is missing: click your profile picture in Jira → Profile → Personal Access Tokens. This works with Jira Server / Data Center, not with Jira Cloud (*.atlassian.net).</p>
+      <label for="token">Personal access token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" required>
+      <p class="muted">Stored encrypted on this computer and sent only to your Jira. Treat it like a password.</p>
+      <div class="row"><button id="connect">Connect</button></div>
+      </details>
+    </section>
+  </form>
+
+  <p class="error" id="error" role="alert"></p>
+  <script src="renderer.js"></script>
+</body>
+</html>

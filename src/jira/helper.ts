@@ -1,5 +1,8 @@
 import { JiraClient } from "./client";
 
+/** Downloads of the desktop app around the helper (desktop/, released by .github/workflows/desktop.yml). */
+export const HELPER_APP_URL = "https://github.com/269652/planning-poker/releases/latest";
+
 /** Where the host's local Jira helper (public/jira-helper.mjs) listens by default. */
 export const DEFAULT_HELPER_URL = "http://127.0.0.1:8787";
 

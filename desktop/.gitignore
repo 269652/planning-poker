@@ -1,0 +1,4 @@
+node_modules
+dist
+jira-helper.mjs
+defaults.json

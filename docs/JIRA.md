@@ -18,6 +18,13 @@ and failed write-backs can be retried later).
 
 ## Running the helper
 
+The easiest way is the desktop app (Windows, macOS):
+[download it from the releases](https://github.com/269652/planning-poker/releases/latest), enter your Jira address and
+sign in. It creates a personal access token (Jira Server / Data Center) and runs the helper; see
+[`desktop/`](../desktop/README.md). To release a new version, push a tag `helper-v<version>`.
+
+Without the app:
+
 Needs Node.js 18 or newer. Either download `jira-helper.mjs` from the start page (it is served by the site) and put a `.env`
 next to it, or use a clone of this repository (`.env` in the repository root):
 

@@ -1,0 +1,26 @@
+{
+  "name": "planning-poker-jira-helper",
+  "productName": "Planning Poker Jira Helper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Desktop app around the Planning Poker local Jira helper",
+  "author": "Planning Poker",
+  "main": "main.mjs",
+  "scripts": {
+    "prepare-helper": "node scripts/prepare.mjs",
+    "start": "npm run prepare-helper && electron .",
+    "dist": "npm run prepare-helper && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "dev.planningpoker.jirahelper",
+    "files": ["main.mjs", "login.mjs", "preload.cjs", "config.mjs", "index.html", "renderer.js", "jira-helper.mjs", "defaults.json"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable" },
+    "portable": { "artifactName": "PlanningPokerJiraHelper-${version}.exe" },
+    "mac": { "target": { "target": "dmg", "arch": ["arm64", "x64"] }, "identity": "-", "artifactName": "PlanningPokerJiraHelper-${version}-${arch}.dmg", "category": "public.app-category.developer-tools" }
+  }
+}

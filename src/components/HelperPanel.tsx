@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DEFAULT_HELPER_URL, helperCommand, type HelperStatus } from "@/jira/helper";
+import { DEFAULT_HELPER_URL, HELPER_APP_URL, helperCommand, type HelperStatus } from "@/jira/helper";
 import { BASE_PATH } from "@/ui/site";
 
 function CopyLine({ text }: { text: string }) {
@@ -38,11 +38,18 @@ export default function HelperPanel({ status, onRetry, helperUrl, onHelperUrl }:
     <div className={`helper ${status.state === "checking" ? "" : "warn"}`} role="status">
       {status.state === "checking" && <p><b>Looking for the Jira helper on this computer…</b></p>}
       {status.state === "jira-error" && (
-        <p><b>⚠ The Jira helper is running but cannot sign in to Jira.</b><br /><span className="small">{status.error} Fix the <code>JIRA_*</code> values in its <code>.env</code> and restart it.</span></p>
+        <p><b>⚠ The Jira helper is running but cannot sign in to Jira.</b><br /><span className="small">{status.error} Sign in again in the helper app, or fix the <code>JIRA_*</code> values in its <code>.env</code> and restart it.</span></p>
       )}
       {status.state === "offline" && (
         <>
           <p><b>The Jira helper is not running on this computer.</b>{status.error && <><br /><span className="small error">{status.error}</span></>}</p>
+          <p className="small">
+            <a href={HELPER_APP_URL} target="_blank" rel="noreferrer noopener"><b>Download the Jira helper app</b> (Windows, macOS) ↗</a><br />
+            Start it, enter your Jira address and sign in. This page then connects automatically.
+            If your browser asks to allow access to devices on your local network, allow it.
+          </p>
+          <details className="small">
+          <summary>Or run the script with Node.js</summary>
           <ol className="steps small">
             <li>
               Download <a href={`${BASE_PATH}/jira-helper.mjs`} download>jira-helper.mjs</a> (needs Node.js 18+),
@@ -58,6 +65,7 @@ JIRA_AUTH=bearer          # personal access token (Server/DC)
             <li>Start it, allowing this site:<CopyLine text={helperCommand(origin)} /></li>
             <li>This page connects automatically. If your browser asks to allow access to devices on your local network, allow it.</li>
           </ol>
+          </details>
         </>
       )}
       <div className="row">
