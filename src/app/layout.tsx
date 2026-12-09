@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import Backdrop from "@/components/Backdrop";
 
 export const metadata: Metadata = {
   title: "Planning Poker",
@@ -14,7 +13,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       {/* Browser extensions (e.g. ColorZilla) add attributes to <body> before React hydrates. */}
       <body suppressHydrationWarning>
-        <Backdrop />
         {children}
       </body>
     </html>

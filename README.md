@@ -14,6 +14,26 @@ with an anonymous summary of the rounds.
   are recorded and visualised.
 * Votes are **secret until the host reveals** – hidden votes never leave the host's browser, not just hidden in the UI.
 
+## Screenshots
+
+All with demo data.
+
+**Voting** – cards stay hidden until the host reveals them.
+
+![Room during voting: ticket queue, current ticket, face-down cards and the own card deck](docs/images/app-voting.png)
+
+**Reveal** – votes, statistics and convergence.
+
+![Revealed votes with statistics and round history](docs/images/app-revealed.png)
+
+**Jira import**
+
+![Dialog for adding Jira tickets to the session](docs/images/app-import.png)
+
+**Ticket editor** (host or PM)
+
+![Editing a ticket's title and description](docs/images/app-editor.png)
+
 ## Anleitung: Einen Raum hosten
 
 Wer nur mitschätzt, braucht nichts zu installieren: Einladungslink öffnen genügt. Die App braucht nur, wer einen Raum
@@ -144,25 +164,6 @@ The exact rules (agreement, convergence score, trends) are specified in [docs/ME
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | WebSocket relay (envelopes, host key, reconnects), messages, error codes |
 | [docs/JIRA.md](docs/JIRA.md) | The local Jira helper (`.env`, origins, allowed endpoints), import, write-back, security |
 
-## The living background
-
-> Off by default; everyone can switch it on with **Animated background** in the ⚙ settings menu (remembered per browser).
-
-Behind the UI lives a slime mould (*Physarum*): ~65,000 agents simulated on the GPU (three.js) that follow each other's
-trails and grow vein networks. It treats the UI as bodies — it cannot enter panels, but their edges smell like food, so it
-wraps around them and gathers where you work (hovered and focused panels smell stronger). It scrolls with the page.
-
-* **Cursor** – food: the veins reach for it. **Clicks** startle it (agents scatter, then return) and leave food behind.
-  **Typing** sends small ripples from the caret. **Cards** send a wave in the card's colour. **Raising a hand** makes it
-  reach for that person in the People list.
-* **The room's mood** – agreement calms it into long golden veins; a split vote makes it restless and violet; a Jira
-  write-back sends a golden shimmer; someone joining makes it sparkle. On its own it drifts slowly between dense
-  networks, long veins and dotted swarms.
-* It is never still: the veins breathe (swell and glow on a slow rhythm) and the organism keeps changing character.
-* It follows the light/dark theme, runs at 30 fps, pauses in hidden tabs, and is skipped without WebGL. With *reduced
-  motion* (on Windows: animation effects turned off) it stays alive in a calm mode — softer ripples, no twinkling.
-  `?debug` adds a pixel probe to the canvas (`data-organism`).
-
 ## Project layout
 
 ```
@@ -172,7 +173,7 @@ src/net/relay.ts        transport over the WebSocket relay: host and guest conne
 relay/                  the relay (Vercel project): api/relay.js entry, src/relay.js routing, src/bus.js Redis/in-memory
 src/jira/               Jira REST client (browser), mock (demo/tests), helper client, comment formatter
 src/app, src/components Next.js UI (static export)
-src/scenes/             the living background: organism (GPU simulation), runtime (DOM, cursor, events), moods
+src/scenes/             scene events and effects shared by the UI
 src/ui/                 client helpers (room hook, storage, formatting, queue, toasts, markup, card patterns)
 public/jira-helper.mjs  the local Jira helper (dependency-free Node script, also downloadable from the site)
 tools/preview.mjs       static preview server for ./out

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type ScaleId, SCALE_IDS, SCALES } from "@/core/deck";
 import type { AgreementRule } from "@/core/stats";
-import BackgroundToggle from "./BackgroundToggle";
 import CursorsToggle from "./CursorsToggle";
 
 const RULES: { value: AgreementRule; label: string; hint: string }[] = [
@@ -11,8 +10,8 @@ const RULES: { value: AgreementRule; label: string; hint: string }[] = [
 ];
 
 /**
- * A gear button with a popover: the animated background (this browser), the estimation scale
- * (host or PM; applies from the next round) and the agreement rule (host).
+ * A gear button with a popover: the estimation scale
+ * (host or PM; applies from the next round), the agreement rule (host) and appearance (this browser).
  */
 export default function SettingsMenu({ rule, isHost, onRule, scale, canModerate, onScale }: {
   rule: AgreementRule; isHost: boolean; onRule: (rule: AgreementRule) => void;
@@ -64,7 +63,6 @@ export default function SettingsMenu({ rule, isHost, onRule, scale, canModerate,
           </div>
           {!isHost && <p className="muted small">Only the host can change the rule.</p>}
           <h4>Appearance</h4>
-          <BackgroundToggle />
           <CursorsToggle />
           <p className="muted small">Saved in this browser only. Cursors: yours are shared only while this is on, and never where you are over the cards.</p>
         </div>
