@@ -69,7 +69,7 @@ export default function Home() {
   const existingForBoard = board ? (sessions ?? []).filter((r) => r.board?.id === board.id && r.hosting) : [];
 
   const blockers = [
-    helper.state !== "connected" && "Start the Jira helper on this computer to host a room (see above).",
+    board && helper.state !== "connected" && "The Jira helper must be running to host a room for a Jira board — or clear the board to host without Jira.",
     !you.trim() && "Enter your name.",
     !name.trim() && "Enter a session name.",
   ].filter(Boolean) as string[];
@@ -103,13 +103,14 @@ export default function Home() {
         <div className="landing-title">
           <h1>Planning Poker</h1>
         </div>
-        <p className="muted">Estimate Jira tickets together, in realtime — one session per board. Rounds repeat until the team agrees, then the estimate is written back to Jira.</p>
+        <p className="muted">Estimate together, in realtime. With Jira: import tickets of a board and write the agreed estimate back. Without Jira: start rounds on the spot or add your own tickets. Rounds repeat until the team agrees.</p>
       </header>
 
       <section className="panel how">
         <h2>How it works</h2>
         <ul className="small">
-          <li><b>Hosting a room needs the Jira helper</b>, a small program that runs on the host&apos;s computer and is connected to Jira with the host&apos;s credentials. The room itself runs in the host&apos;s browser tab — keep it open during the session.</li>
+          <li><b>You can host without Jira.</b> Leave the Jira board empty, then start a round <i>without a ticket</i> or add your own tickets — no helper and no setup needed. The room runs in the host&apos;s browser tab — keep it open during the session.</li>
+          <li><b>Jira import and write-back need the Jira helper</b>, a small program on the host&apos;s computer that is connected to Jira with the host&apos;s credentials. It is only needed for rooms bound to a Jira board.</li>
           <li><b>Guests need nothing</b> but the invite link: no Jira access, no setup. Everyone connects to the host through a small relay; tickets and results are streamed from the host.</li>
         </ul>
         <HelperPanel
@@ -169,8 +170,10 @@ export default function Home() {
             <label>Your name
               <input value={you} onChange={(e) => setYou(e.target.value)} placeholder="Alex" maxLength={40} />
             </label>
-            <label>Jira board
-              <BoardPicker value={board} onChange={chooseBoard} search={searchBoards} />
+            <label>Jira board <span className="muted small">(optional)</span>
+              {helper.state === "connected"
+                ? <BoardPicker value={board} onChange={chooseBoard} search={searchBoards} />
+                : <span className="muted small">Not connected to Jira — the room will work without tickets from Jira. Start the Jira helper (see above) to pick a board.</span>}
             </label>
             {existingForBoard.length > 0 && (
               <p className="hint small">

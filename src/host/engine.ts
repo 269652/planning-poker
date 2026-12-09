@@ -286,6 +286,7 @@ export class HostEngine {
       case "selectTicket": room.selectTicket(pid, msg.ticketId); break;
       case "removeTicket": room.removeTicket(pid, msg.ticketId); break;
       case "addTicket": room.addTicket(pid, { title: msg.title, description: msg.description }); break;
+      case "quickRound": room.quickRound(pid, msg.title); break;
       case "setRule": room.setRule(pid, msg.rule); break;
       case "setScale": room.setScale(pid, msg.scale); break;
       case "raiseHand": room.raiseHand(pid, msg.raised); break;

@@ -50,7 +50,7 @@ function TicketItem({ t, isHost, current, position, send }: {
 }
 
 export default function TicketList({ view, queue, isHost, send, onImport }: {
-  view: RoomView; queue: TicketQueue; isHost: boolean; send: (m: ClientMessage) => void; onImport: () => void;
+  view: RoomView; queue: TicketQueue; isHost: boolean; send: (m: ClientMessage) => void; onImport?: () => void;
 }) {
   const [title, setTitle] = useState("");
   const [filter, setFilter] = useState("");
@@ -85,7 +85,7 @@ export default function TicketList({ view, queue, isHost, send, onImport }: {
         {upNext.map((t, i) => <TicketItem key={t.id} t={t} position={i + 1} isHost={isHost} send={send} />)}
         {queue.upNext.length === 0 && (
           <li className="empty muted small">
-            {total === 0 ? (isHost ? "No tickets yet. Import from Jira or add one." : "No tickets yet. Waiting for the host.") : "Nothing left to estimate."}
+            {total === 0 ? (isHost ? (onImport ? "No tickets yet. Import from Jira, add one, or start a round without a ticket." : "No tickets yet. Add one or start a round without a ticket.") : "No tickets yet. Waiting for the host.") : "Nothing left to estimate."}
           </li>
         )}
         {queue.upNext.length > 0 && upNext.length === 0 && <li className="empty muted small">No remaining ticket matches “{filter}”.</li>}
@@ -102,7 +102,9 @@ export default function TicketList({ view, queue, isHost, send, onImport }: {
 
       {isHost && (
         <div className="queue-add">
-          <button className="wide primary" onClick={onImport}>Import from Jira…</button>
+          {onImport && <button className="wide primary" onClick={onImport}>Import from Jira…</button>}
+          <button className={`wide ${onImport ? "" : "primary"}`} onClick={() => send({ type: "quickRound" })}
+            title="Estimate something that is not a ticket — a placeholder is added and becomes current">Start a round without a ticket</button>
           <form className="row" onSubmit={(e) => { e.preventDefault(); if (title.trim()) { send({ type: "addTicket", title }); setTitle(""); } }}>
             <input className="grow" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a manual ticket…" maxLength={300} />
             <button disabled={!title.trim()}>Add</button>

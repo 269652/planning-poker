@@ -60,6 +60,7 @@ Messages are JSON objects with a `type`. The first message must be `join`.
 | `selectTicket` | `ticketId` | host or PM | Makes it the current ticket (opens round 1 if needed). |
 | `removeTicket` | `ticketId` | host or PM | Removes a ticket. |
 | `addTicket` | `title`, `description?` | host or PM | Adds a manual ticket. |
+| `quickRound` | `title?` | host or PM | Starts a round **without a prepared ticket**: adds a placeholder ticket (no Jira key, default title "Quick round") and makes it current. Works in rooms without Jira. |
 | `importJira` | `issueKeys` (1–200 keys like `PROJ-1`) | host or PM | The host's browser fetches the issues from Jira and adds new ones. If no ticket is current, the first imported one is selected. |
 | `retryWriteback` | `ticketId` | host or PM | Retries a failed Jira write-back. |
 | `setRule` | `rule` (`unanimous`\|`adjacent`) | host | Changes the agreement rule for future reveals. |

@@ -40,6 +40,8 @@ describe("parseClientMessage", () => {
     expect(() => p({ type: "addTicket", title: "" })).toThrow(ProtocolError);
     expect(p({ type: "selectTicket", ticketId: "x" })).toEqual({ type: "selectTicket", ticketId: "x" });
     expect(() => p({ type: "selectTicket" })).toThrow(ProtocolError);
+    expect(p({ type: "quickRound" })).toEqual({ type: "quickRound", title: undefined });
+    expect(p({ type: "quickRound", title: " Naming " })).toEqual({ type: "quickRound", title: "Naming" });
   });
 
   it("validates importJira keys (non-empty, bounded, well-formed)", () => {
@@ -95,7 +97,7 @@ describe("message type registry", () => {
     const samples: Record<string, unknown> = {
       join: { roomId: "R", name: "n" }, vote: { card: 1 }, reveal: {}, nextRound: {}, nextTicket: {}, finalize: {},
       reopen: { ticketId: "t" }, selectTicket: { ticketId: "t" }, removeTicket: { ticketId: "t" },
-      addTicket: { title: "t" }, importJira: { issueKeys: ["A-1"] }, retryWriteback: { ticketId: "t" },
+      addTicket: { title: "t" }, quickRound: {}, importJira: { issueKeys: ["A-1"] }, retryWriteback: { ticketId: "t" },
       setRule: { rule: "adjacent" }, setScale: { scale: "tshirt" }, raiseHand: { raised: true }, nudge: {}, chat: { text: "hi" }, react: { messageId: "m", emoji: "👍" }, leave: {}, ping: {},
       setModerator: { participantId: "p", moderator: true }, jira: { reqId: "r1", op: "searchBoards", args: ["BMG"] },
       stream: { kind: "end" }, cursor: { spot: null }, editTicket: { reqId: "r", ticketId: "t", title: "New" },

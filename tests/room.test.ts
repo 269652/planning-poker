@@ -86,9 +86,19 @@ describe("Room: ticket and round lifecycle", () => {
 
   it("only the host can add, select and remove tickets", () => {
     expect(codeOf(() => room.addTicket(bob, { title: "x" }))).toBe("FORBIDDEN");
+    expect(codeOf(() => room.quickRound(bob))).toBe("FORBIDDEN");
     const t = room.addTicket(host, { title: "x" });
     expect(codeOf(() => room.selectTicket(bob, t.id))).toBe("FORBIDDEN");
     expect(codeOf(() => room.removeTicket(bob, t.id))).toBe("FORBIDDEN");
+  });
+
+  it("a round can start without any prepared ticket", () => {
+    const t = room.quickRound(host);
+    expect(t.title).toBe("Quick round");
+    expect(t.key).toBeUndefined();
+    expect(room.view(host).currentTicketId).toBe(t.id);
+    expect(room.view(host).tickets[0].rounds).toHaveLength(1);
+    expect(room.quickRound(host, " Naming ").title).toBe("Naming");
   });
 
   it("selecting a ticket opens round 1 in voting state", () => {

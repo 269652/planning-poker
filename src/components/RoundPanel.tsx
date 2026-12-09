@@ -22,8 +22,9 @@ export default function RoundPanel({ view, ticket, next, remaining, isHost, send
         <p className="muted">
           {remaining > 0
             ? `${remaining} ticket${remaining === 1 ? "" : "s"} waiting to be estimated.`
-            : isHost ? "Import tickets from Jira or add one to get started." : "Waiting for the host to add tickets."}
+            : isHost ? "Add a ticket, import from Jira, or just start a round without a ticket." : "Waiting for the host to add tickets."}
         </p>
+        {isHost && <button className={next ? "" : "primary"} onClick={() => send({ type: "quickRound" })}>Start a round without a ticket</button>}
         {isHost && next && <button className="primary" onClick={() => send({ type: "nextTicket" })}>Start with {next.key ?? next.title}</button>}
         {!isHost && remaining > 0 && <p className="muted small">Waiting for the host to start.</p>}
       </section>

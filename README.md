@@ -39,6 +39,10 @@ All with demo data.
 Wer nur mitschätzt, braucht nichts zu installieren: Einladungslink öffnen genügt. Die App braucht nur, wer einen Raum
 mit Jira hostet.
 
+**Ohne Jira geht es auch:** Wer keinen Jira-Bezug braucht, öffnet die Web-App, lässt das Feld *Jira board* leer und erstellt
+den Raum – ohne App und ohne die Schritte unten. Im Raum startet man mit **Start a round without a ticket** sofort eine
+Schätzrunde (oder legt eigene Tickets an). Import und Rückschreiben nach Jira gibt es nur in Räumen mit Jira-Board.
+
 1. **Herunterladen:** [neuestes Release](https://github.com/269652/planning-poker/releases/latest)
    - Windows: `PlanningPokerJiraHelper-<Version>.exe` (keine Installation nötig)
    - macOS: `…-arm64.dmg` (Apple Silicon) oder `…-x64.dmg` (Intel)
@@ -137,7 +141,7 @@ is meant for personal, non-commercial use.
 
 0. The **start page** explains that hosting needs the local Jira helper, shows its state (and how to start it), and lists
    your sessions grouped by Jira board — rooms you host (stored in this browser) and rooms you joined.
-1. The **host** creates a room — bound to a Jira board picked with an autocomplete — then adds tickets manually or imports them:
+1. The **host** creates a room — optionally bound to a Jira board picked with an autocomplete. **Jira is optional:** without a board the room needs no helper at all; the host starts a round **without a ticket** (button *Start a round without a ticket*, a placeholder ticket "Quick round") or adds manual tickets. With a board, tickets are imported:
    from the backlog, a sprint, all open issues of the board (kanban boards), or by **searching** text or an issue key.
    Picked tickets join the session's queue in order; in an idle session the first one starts immediately.
 2. Everyone sees the current ticket as a Jira-style issue card (type, key, status, formatted description) in the middle,

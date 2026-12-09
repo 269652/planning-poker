@@ -115,6 +115,8 @@ export default function Board({ view, status, error, dismissError, send, editTic
   }, [error, dismissError, push]);
 
   const onImport = useCallback(() => setImporting(true), []);
+  // Rooms without a Jira board (and without a connected helper) work entirely without Jira.
+  const canImport = view.board !== null || jira !== null;
   // Watching a stream: your cursor goes to the others too (they see it faded).
   const sendMyPointer = useCallback((spot: Spot) => send({ type: "stream", kind: "pointer", pointer: { ...spot, scroll: 0 } }), [send]);
   const closeImport = useCallback(() => setImporting(false), []);
@@ -154,18 +156,18 @@ export default function Board({ view, status, error, dismissError, send, editTic
       {hosting && (
         <div className="host-note small">
           <span>You host this room: it runs in this tab — keep it open during the session.</span>
-          <span className={`helper-chip ${helper.state === "connected" ? "good" : "bad"}`}>
+          {canImport && <span className={`helper-chip ${helper.state === "connected" ? "good" : "bad"}`}>
             {helper.state === "connected" && <>Jira: signed in as <b>{helper.user}</b></>}
             {helper.state === "checking" && "Jira: checking helper…"}
             {helper.state === "offline" && <>Jira helper not running — import and write-back paused. <button className="link small" onClick={retryHelper}>Retry</button></>}
             {helper.state === "jira-error" && <>Jira helper cannot sign in: {helper.error} <button className="link small" onClick={retryHelper}>Retry</button></>}
-          </span>
+          </span>}
         </div>
       )}
 
       <div className="layout">
         <aside className="col-left">
-          <SideTabs view={view} queue={queue} isHost={canModerate} send={send} onImport={onImport} images={images} />
+          <SideTabs view={view} queue={queue} isHost={canModerate} send={send} onImport={canImport ? onImport : undefined} images={images} />
         </aside>
         <main>
           <RoundPanel view={view} ticket={queue.current} next={queue.next} remaining={queue.upNext.length} isHost={canModerate} send={send} onEditTicket={canModerate ? editTicket : undefined} />

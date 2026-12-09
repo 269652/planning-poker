@@ -17,7 +17,7 @@ function savedTab(): Tab {
 
 /** The left sidebar: tickets and the room chat, as two tabs. */
 export default function SideTabs({ view, queue, isHost, send, onImport, images }: {
-  view: RoomView; queue: TicketQueue; isHost: boolean; send: (m: ClientMessage) => void; onImport: () => void;
+  view: RoomView; queue: TicketQueue; isHost: boolean; send: (m: ClientMessage) => void; onImport?: () => void;
   images: Record<string, string>;
 }) {
   const [tab, setTab] = useState<Tab>("tickets");

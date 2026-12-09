@@ -15,7 +15,7 @@ const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 export const CLIENT_MESSAGE_TYPES = [
   "join", "vote", "reveal", "nextRound", "nextTicket", "finalize", "reopen", "selectTicket", "removeTicket",
-  "addTicket", "importJira", "retryWriteback", "setRule", "setScale", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "editTicket", "ping",
+  "addTicket", "quickRound", "importJira", "retryWriteback", "setRule", "setScale", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "editTicket", "ping",
 ] as const;
 export const SERVER_MESSAGE_TYPES = ["welcome", "state", "error", "pong", "nudged", "image", "jiraResult", "stream", "cursor", "editResult"] as const;
 
@@ -103,6 +103,7 @@ export type ClientMessage =
   | { type: "selectTicket"; ticketId: string }
   | { type: "removeTicket"; ticketId: string }
   | { type: "addTicket"; title: string; description?: string }
+  | { type: "quickRound"; title?: string }
   | { type: "importJira"; issueKeys: string[] }
   | { type: "retryWriteback"; ticketId: string }
   | { type: "setRule"; rule: AgreementRule }
@@ -227,6 +228,10 @@ export function parseClientMessage(raw: string): ClientMessage {
     case "addTicket": {
       const description = typeof m.description === "string" ? m.description.slice(0, 20_000) : undefined;
       return { type: "addTicket", title: str(m, "title", 300), description };
+    }
+    case "quickRound": {
+      const title = typeof m.title === "string" ? m.title.trim().slice(0, 300) : "";
+      return { type: "quickRound", title: title || undefined };
     }
     case "importJira": {
       const keys = m.issueKeys;

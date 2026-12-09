@@ -374,6 +374,16 @@ export class Room {
     return structuredClone(ticket);
   }
 
+  /**
+   * Host or PM: starts a round without a prepared ticket — a placeholder ticket (no Jira key) is
+   * added and becomes current, so the team can estimate anything on the spot.
+   */
+  quickRound(actor: string, title?: string): Ticket {
+    const t = this.addTicket(actor, { title: title?.trim() || "Quick round" });
+    this.selectTicket(actor, t.id);
+    return this.getTicket(t.id)!;
+  }
+
   removeTicket(actor: string, ticketId: string): void {
     this.requireModerator(actor);
     this.ticket(ticketId);
