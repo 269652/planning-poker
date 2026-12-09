@@ -4,6 +4,8 @@ import type { ClientMessage } from "@/core/protocol";
 import type { RoomView, TicketView } from "@/core/room";
 import { cardLabel, writebackLabel } from "@/ui/format";
 import type { TicketQueue } from "@/ui/queue";
+import { issueKeyFromJiraInput } from "@/ui/jiraUrl";
+import NewTicketDialog from "./NewTicketDialog";
 
 function matches(t: TicketView, q: string): boolean {
   if (!q) return true;
@@ -55,6 +57,19 @@ export default function TicketList({ view, queue, isHost, send, onImport }: {
   const [title, setTitle] = useState("");
   const [filter, setFilter] = useState("");
   const [showDone, setShowDone] = useState(false);
+  const [composing, setComposing] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  /** A pasted Jira address (or bare key) adds that Jira ticket instead of a manual one. Returns whether it was one. */
+  const addByLink = (text: string): boolean => {
+    const key = issueKeyFromJiraInput(text);
+    if (!key) return false;
+    if (!onImport) { setNote(`That looks like Jira ticket ${key}, but this room is not connected to Jira.`); return true; }
+    if (view.tickets.some((t) => t.key === key)) setNote(`${key} is already in this session.`);
+    else { send({ type: "importJira", issueKeys: [key] }); setNote(`Adding ${key} from Jira…`); }
+    setTitle("");
+    return true;
+  };
   const total = view.tickets.length;
   const estimated = view.tickets.filter((t) => t.status === "estimated").length;
   const upNext = queue.upNext.filter((t) => matches(t, filter));
@@ -105,10 +120,23 @@ export default function TicketList({ view, queue, isHost, send, onImport }: {
           {onImport && <button className="wide primary" onClick={onImport}>Import from Jira…</button>}
           <button className={`wide ${onImport ? "" : "primary"}`} onClick={() => send({ type: "quickRound" })}
             title="Estimate something that is not a ticket — a placeholder is added and becomes current">Start a round without a ticket</button>
-          <form className="row" onSubmit={(e) => { e.preventDefault(); if (title.trim()) { send({ type: "addTicket", title }); setTitle(""); } }}>
-            <input className="grow" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a manual ticket…" maxLength={300} />
+          <form className="row" onSubmit={(e) => { e.preventDefault(); if (!title.trim() || addByLink(title)) return; send({ type: "addTicket", title }); setTitle(""); setNote(null); }}>
+            <input
+              className="grow" value={title} onChange={(e) => { setTitle(e.target.value); setNote(null); }} maxLength={300}
+              placeholder={onImport ? "Add a ticket — or paste a Jira link…" : "Add a manual ticket…"}
+              onPaste={(e) => { const t = e.clipboardData.getData("text/plain"); if (issueKeyFromJiraInput(t)) { e.preventDefault(); addByLink(t); } }}
+            />
             <button disabled={!title.trim()}>Add</button>
+            <button type="button" title="Write a ticket with a multiline description and live preview" onClick={() => { setComposing(title); setNote(null); }}>Details…</button>
           </form>
+          {note && <p className="small muted" role="status">{note}</p>}
+          {composing !== null && (
+            <NewTicketDialog
+              initialTitle={composing}
+              onClose={() => setComposing(null)}
+              onAdd={(t, description) => { send({ type: "addTicket", title: t, description }); setTitle(""); setComposing(null); }}
+            />
+          )}
         </div>
       )}
     </section>

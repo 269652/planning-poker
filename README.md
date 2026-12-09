@@ -141,7 +141,7 @@ is meant for personal, non-commercial use.
 
 0. The **start page** explains that hosting needs the local Jira helper, shows its state (and how to start it), and lists
    your sessions grouped by Jira board — rooms you host (stored in this browser) and rooms you joined.
-1. The **host** creates a room — optionally bound to a Jira board picked with an autocomplete. **Jira is optional:** without a board the room needs no helper at all; the host starts a round **without a ticket** (button *Start a round without a ticket*, a placeholder ticket "Quick round") or adds manual tickets. With a board, tickets are imported:
+1. The **host** creates a room — optionally bound to a Jira board picked with an autocomplete. **Jira is optional:** without a board the room needs no helper at all; the host starts a round **without a ticket** (button *Start a round without a ticket*, a placeholder ticket "Quick round") or adds manual tickets — the **Details…** button opens a multiline Markdown editor with live preview. In a room with Jira, pasting a Jira link (or a key like `PROJ-12`) into the ticket field adds that Jira ticket. With a board, tickets are imported:
    from the backlog, a sprint, all open issues of the board (kanban boards), or by **searching** text or an issue key.
    Picked tickets join the session's queue in order; in an idle session the first one starts immediately.
 2. Everyone sees the current ticket as a Jira-style issue card (type, key, status, formatted description) in the middle,

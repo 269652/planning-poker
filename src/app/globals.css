@@ -484,9 +484,9 @@ body.popout-cards { margin: 0; padding: .9rem; min-height: 100vh; }
 .edit-btn { padding: .2rem .55rem; }
 .ticket-edit { display: flex; flex-direction: column; gap: .75rem; margin-top: .6rem; }
 .ticket-edit label { display: flex; flex-direction: column; gap: .3rem; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-.ticket-edit .ticket-edit-title { font-size: 1.2rem; font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--text);
+.ticket-edit .ticket-edit-title, .new-ticket .ticket-edit-title { font-size: 1.2rem; font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--text);
   background: var(--panel); border-radius: 10px; padding: .55rem .75rem; transition: border-color .15s, box-shadow .15s; }
-.ticket-edit .ticket-edit-title:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
+.ticket-edit .ticket-edit-title:focus, .new-ticket .ticket-edit-title:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
 .rte { border: 1px solid var(--border); border-radius: 12px; overflow: clip; background: var(--panel); transition: border-color .15s, box-shadow .15s; }
 .rte:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
 .rte-toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; padding: .35rem .45rem;
@@ -514,3 +514,14 @@ body.popout-cards { margin: 0; padding: .9rem; min-height: 100vh; }
 .rte-area hr { border: 0; border-top: 1px solid var(--border); }
 .rte-source { display: block; width: 100%; min-height: 14rem; max-height: 60vh; border: 0; border-radius: 0; padding: .9rem 1.1rem; resize: vertical; outline: none;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85rem; line-height: 1.6; background: transparent; color: inherit; }
+
+/* new-ticket dialog: Markdown source next to a live preview */
+.modal.new-ticket { width: min(64rem, 100%); display: flex; flex-direction: column; gap: .5rem; }
+.nt-toolbar { display: flex; flex-wrap: wrap; gap: .25rem; }
+.nt-btn { width: auto; min-width: 2rem; padding: 0 .55rem; font-size: .8rem; border: 1px solid var(--border); }
+.nt-btn.b { font-weight: 800; } .nt-btn.i { font-style: italic; }
+.nt-panes { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; min-height: 16rem; }
+.nt-pane { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.nt-source { flex: 1; min-height: 16rem; resize: vertical; font: .88rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; padding: .6rem .75rem; border-radius: 10px; }
+.nt-preview { flex: 1; min-height: 16rem; max-height: 50vh; overflow: auto; border: 1px dashed var(--border); border-radius: 10px; padding: .6rem .85rem; }
+@media (max-width: 700px) { .nt-panes { grid-template-columns: 1fr; } }
