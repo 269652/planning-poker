@@ -121,6 +121,8 @@ export interface RoomState {
   rule: AgreementRule;
   /** The scale for the next round that starts. Optional: older rooms have none (Fibonacci). */
   scale?: ScaleId;
+  /** Everyone sees (and shares) everyone's mouse cursor; set by the host. Optional: older rooms have none (off). */
+  cursors?: boolean;
   createdAt: number;
   hostId: string | null;
   currentTicketId: string | null;
@@ -186,6 +188,8 @@ export interface RoomView {
   rule: AgreementRule;
   /** The scale the next round will use (the running round keeps its own: see RoundView.scale). */
   scale: ScaleId;
+  /** The host turned on shared mouse cursors: everyone sends theirs and sees the others'. */
+  cursors: boolean;
   you: string;
   hostId: string | null;
   currentTicketId: string | null;
@@ -339,6 +343,14 @@ export class Room {
   }
 
   get scale(): ScaleId { return this.state.scale ?? DEFAULT_SCALE; }
+
+  get cursorsOn(): boolean { return !!this.state.cursors; }
+
+  /** Host: turns shared mouse cursors on or off for the whole room. */
+  setCursors(actor: string, on: boolean): void {
+    this.requireHost(actor);
+    this.state.cursors = !!on;
+  }
 
   /**
    * Host or PM: the scale for the *next* round. A round already being voted on keeps its scale
@@ -577,7 +589,7 @@ export class Room {
     const current = s.tickets.find((t) => t.id === s.currentTicketId);
     const currentRound = current ? this.lastRound(current) : undefined;
     return {
-      id: s.id, name: s.name, board: s.board ?? null, rule: s.rule, scale: this.scale, you: forId, hostId: s.hostId, currentTicketId: s.currentTicketId,
+      id: s.id, name: s.name, board: s.board ?? null, rule: s.rule, scale: this.scale, cursors: !!s.cursors, you: forId, hostId: s.hostId, currentTicketId: s.currentTicketId,
       participants: s.participants.map((p) => ({
         id: p.id, name: p.name, role: p.role, connected: p.connected, isHost: p.id === s.hostId, isModerator: !!p.moderator,
         hasVoted: !!currentRound && p.id in currentRound.votes, handRaised: !!p.handRaised,

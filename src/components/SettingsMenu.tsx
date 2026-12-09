@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type ScaleId, SCALE_IDS, SCALES } from "@/core/deck";
 import type { AgreementRule } from "@/core/stats";
-import CursorsToggle from "./CursorsToggle";
 
 const RULES: { value: AgreementRule; label: string; hint: string }[] = [
   { value: "unanimous", label: "Unanimous", hint: "Everyone plays the same card" },
@@ -11,11 +10,12 @@ const RULES: { value: AgreementRule; label: string; hint: string }[] = [
 
 /**
  * A gear button with a popover: the estimation scale
- * (host or PM; applies from the next round), the agreement rule (host) and appearance (this browser).
+ * (host or PM; applies from the next round), the agreement rule and shared mouse cursors (host).
  */
-export default function SettingsMenu({ rule, isHost, onRule, scale, canModerate, onScale }: {
+export default function SettingsMenu({ rule, isHost, onRule, scale, canModerate, onScale, cursors, onCursors }: {
   rule: AgreementRule; isHost: boolean; onRule: (rule: AgreementRule) => void;
   scale: ScaleId; canModerate: boolean; onScale: (scale: ScaleId) => void;
+  cursors: boolean; onCursors: (on: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -62,9 +62,16 @@ export default function SettingsMenu({ rule, isHost, onRule, scale, canModerate,
             ))}
           </div>
           {!isHost && <p className="muted small">Only the host can change the rule.</p>}
-          <h4>Appearance</h4>
-          <CursorsToggle />
-          <p className="muted small">Saved in this browser only. Cursors: yours are shared only while this is on, and never where you are over the cards.</p>
+          <h4>Mouse cursors</h4>
+          <button
+            type="button" className="bg-toggle small" role="switch" aria-checked={cursors} disabled={!isHost}
+            title={cursors ? "Stop sharing cursors" : "Everyone sees everyone's cursor"} onClick={() => onCursors(!cursors)}
+          >
+            <span className={`switch ${cursors ? "on" : ""}`} aria-hidden /> Show everyone&apos;s cursors
+          </button>
+          <p className="muted small">
+            {isHost ? "For the whole room: when on, everyone's cursor is shared and shown." : "Set by the host."} Over the cards only “is there” is shown, never where.
+          </p>
         </div>
       )}
     </div>

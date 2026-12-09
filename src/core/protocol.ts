@@ -15,7 +15,7 @@ const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 export const CLIENT_MESSAGE_TYPES = [
   "join", "vote", "reveal", "nextRound", "nextTicket", "finalize", "reopen", "selectTicket", "removeTicket",
-  "addTicket", "quickRound", "importJira", "retryWriteback", "setRule", "setScale", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "editTicket", "ping",
+  "addTicket", "quickRound", "importJira", "retryWriteback", "setRule", "setScale", "setCursors", "raiseHand", "nudge", "chat", "react", "leave", "setModerator", "jira", "stream", "cursor", "editTicket", "ping",
 ] as const;
 export const SERVER_MESSAGE_TYPES = ["welcome", "state", "error", "pong", "nudged", "image", "jiraResult", "stream", "cursor", "editResult"] as const;
 
@@ -109,6 +109,7 @@ export type ClientMessage =
   | { type: "setRule"; rule: AgreementRule }
   /** Host or PM: the estimation scale for the next round. */
   | { type: "setScale"; scale: ScaleId }
+  | { type: "setCursors"; on: boolean }
   | { type: "raiseHand"; raised: boolean }
   | { type: "nudge"; participantId?: string }
   | { type: "chat"; text: string; image?: string }
@@ -247,6 +248,9 @@ export function parseClientMessage(raw: string): ClientMessage {
     case "setScale":
       if (!isScaleId(m.scale)) throw new ProtocolError("Invalid scale");
       return { type: "setScale", scale: m.scale };
+    case "setCursors":
+      if (typeof m.on !== "boolean") throw new ProtocolError("Invalid cursors setting");
+      return { type: "setCursors", on: m.on };
     case "nudge": {
       if (m.participantId !== undefined && (typeof m.participantId !== "string" || !m.participantId || m.participantId.length > 100)) {
         throw new ProtocolError("participantId must be a participant id");

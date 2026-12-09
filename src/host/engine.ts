@@ -155,6 +155,7 @@ export class HostEngine {
       if (msg.type === "cursor") {
         // Everyone's mouse, relayed to everyone else as is (it's anchored to what's on screen, and
         // over the card pane it only says "in the cards"). Nothing is stored or broadcast.
+        if (!this.room.cursorsOn) return;
         const name = this.room.nameOf(conn.pid);
         for (const c of this.conns) if (c.pid && c.pid !== conn.pid) this.safeSend(c, { type: "cursor", from: conn.pid, name, spot: msg.spot });
         return;
@@ -288,6 +289,7 @@ export class HostEngine {
       case "addTicket": room.addTicket(pid, { title: msg.title, description: msg.description }); break;
       case "quickRound": room.quickRound(pid, msg.title); break;
       case "setRule": room.setRule(pid, msg.rule); break;
+      case "setCursors": room.setCursors(pid, msg.on); break;
       case "setScale": room.setScale(pid, msg.scale); break;
       case "raiseHand": room.raiseHand(pid, msg.raised); break;
       case "react": room.react(pid, msg.messageId, msg.emoji); break;

@@ -238,6 +238,14 @@ describe("HostEngine: everyone's mouse in the room", () => {
     const host = await join("Host");
     const bob = await join("Bob");
     const cara = await join("Cara");
+    // Off by default: nothing is relayed until the host turns cursors on (host only).
+    await bob.send({ type: "cursor", spot: { x: 0.9, y: 0.9 } });
+    expect(cursors(host)).toHaveLength(0);
+    await bob.send({ type: "setCursors", on: true });
+    expect(bob.errors.at(-1)?.code).toBe("FORBIDDEN");
+    await host.send({ type: "setCursors", on: true });
+    expect(host.view!.cursors).toBe(true);
+    expect(bob.view!.cursors).toBe(true);
     const savesBefore = changes;
     await bob.send({ type: "cursor", spot: { x: 0.1, y: 0.2 } });
     expect(cursors(host).at(-1)).toEqual({ type: "cursor", from: bob.you, name: "Bob", spot: { x: 0.1, y: 0.2 } });
